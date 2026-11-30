@@ -2,6 +2,7 @@
 import { defineConfig } from "astro/config";
 import pagefind from "./src/integrations/pagefind.ts";
 import sitemap from "./src/integrations/sitemap.ts";
+import trailingSlash from "./src/integrations/trailing-slash.ts";
 
 // Served from the custom domain in public/CNAME, at the root — `base` stays
 // at "/". `site` must match that domain: it is the canonical URL of every page
@@ -20,5 +21,5 @@ export default defineConfig({
     },
   },
   // Full-text search over the docs + API reference (see src/integrations).
-  integrations: [pagefind(), sitemap()],
+  integrations: [trailingSlash(), pagefind(), sitemap()],
 });
