@@ -54699,13 +54699,6 @@
               "doc": "Whether a `deno.lock` sits at the root, so the run passes `--frozen`."
             },
             {
-              "name": "launcher",
-              "kind": "property",
-              "optional": false,
-              "signature": "launcher: string | null",
-              "doc": "The absolute path of the executable `zuke` launcher at the root, run in\nplace of `deno run` — or `null` when there is none, or the platform\nreports no file mode to tell (Windows)."
-            },
-            {
               "name": "build",
               "kind": "property",
               "optional": false,
@@ -54782,7 +54775,7 @@
         {
           "name": "BuildRunner",
           "kind": "typeAlias",
-          "doc": "Runs `program <args>` from `root` — Deno when `program` is omitted, else the\nproject's launcher at that path, or {@link NODE} for a build file on Node —\nand resolves to its exit code: the\ninjectable subprocess seam, so the forwarding is testable without a build.\n`env` adds variables to the environment the child inherits.",
+          "doc": "Runs `program <args>` from `root` — Deno when `program` is omitted,\n{@link NODE} for a build file on Node, else the program at that path (this\nbinary, to run its built-in engine) — and resolves to its exit code: the\ninjectable subprocess seam, so the forwarding is testable without a build.\n`env` adds variables to the environment the child inherits.",
           "signature": "type BuildRunner = unknown",
           "deprecated": false
         },
@@ -54884,7 +54877,7 @@
         {
           "name": "FORWARDED_ENV",
           "kind": "variable",
-          "doc": "Set to `1` in a launcher's environment, so a launcher that itself calls the\nglobal `zuke` gets the bare `deno run` instead of itself again, endlessly.",
+          "doc": "Set to `1` by the launchers `zuke setup` writes, in the environment of what\nthey start; this command does not read it.",
           "signature": "const FORWARDED_ENV: ZUKE_FORWARDED",
           "deprecated": false
         },
