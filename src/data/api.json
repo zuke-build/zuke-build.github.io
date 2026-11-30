@@ -11315,8 +11315,8 @@
         {
           "name": "hostedBuild",
           "kind": "function",
-          "doc": "Start the worker the `zuke.json` above the working directory names, and\nmaterialise the build it describes. `tools` resolves a `tool.call`'s\nwrapper release, a `jsr:` import when omitted.",
-          "signature": "async function hostedBuild(tools?: ToolResolver): Promise<unknown>",
+          "doc": "Start the worker the `zuke.json` above the working directory names, and\nmaterialise the build it describes. `tools` resolves a `tool.call`'s\nwrapper release, a `jsr:` import when omitted; `resolveProgram` finds the\nworker's program (see {@link WorkerOptions.resolveProgram}).",
+          "signature": "async function hostedBuild(tools?: ToolResolver, resolveProgram?: unknown): Promise<unknown>",
           "deprecated": false
         },
         {
@@ -12353,6 +12353,13 @@
               "optional": true,
               "signature": "tools?: ToolResolver",
               "doc": "How a `tool.call` finds the wrapper release it names: a dynamic import of\n`jsr:@zuke/<package>@<version>` by default, which the workspace resolves\nlocally for a member's own version. A test hands in a module of its own."
+            },
+            {
+              "name": "resolveProgram",
+              "kind": "property",
+              "optional": true,
+              "signature": "resolveProgram?: unknown",
+              "doc": "The executable to start for the first word of {@link command}, asked\nbefore each spawn: the `zuke` binary finds (or installs) the `uv` a Python\nbuild runs this way. The word itself is started when omitted."
             }
           ]
         }
@@ -55346,6 +55353,52 @@
               "optional": false,
               "signature": "readText(path: string): Promise<string>",
               "doc": "Read a text file, rejecting when it cannot be read."
+            }
+          ]
+        },
+        {
+          "name": "UvNotFoundError",
+          "kind": "class",
+          "doc": "Thrown when a build's worker runs uv and none was found or installed.",
+          "signature": "class UvNotFoundError extends Error",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "name",
+              "kind": "property",
+              "optional": false,
+              "signature": "name: string",
+              "doc": "The error's name, as reported by `String(error)` and stack traces."
+            },
+            {
+              "name": "tried",
+              "kind": "property",
+              "optional": false,
+              "signature": "tried: unknown",
+              "doc": "The executables that were looked for and not found, in the order tried."
+            }
+          ]
+        },
+        {
+          "name": "WorkerTasks",
+          "kind": "variable",
+          "doc": "What starts a hosted build's worker: finding (or installing) its program.",
+          "signature": "const WorkerTasks: WorkerTasksApi",
+          "deprecated": false
+        },
+        {
+          "name": "WorkerTasksApi",
+          "kind": "interface",
+          "doc": "The shape of {@link WorkerTasks}.",
+          "signature": "interface WorkerTasksApi",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "resolveProgram",
+              "kind": "method",
+              "optional": false,
+              "signature": "resolveProgram(program: string): Promise<string>",
+              "doc": "The executable to start a worker whose `sdk.command` begins with\n`program`: for `uv`, the one on `PATH`, else the pinned uv `zuke`\ninstalled, else that uv installed now (see `runtime_install.ts` for when\nit asks first); any\nother program unchanged. The `zuke` binary hands this to the engine as its\n`resolveProgram`.\n"
             }
           ]
         }
