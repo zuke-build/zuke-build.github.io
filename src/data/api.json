@@ -55405,7 +55405,7 @@
               "kind": "method",
               "optional": false,
               "signature": "resolveProgram(program: string): Promise<string>",
-              "doc": "The executable to start a worker whose `sdk.command` begins with\n`program`: for `uv`, the one on `PATH`, else the pinned uv `zuke`\ninstalled, else that uv installed now (see `runtime_install.ts` for when\nit asks first); any\nother program unchanged. The `zuke` binary hands this to the engine as its\n`resolveProgram`.\n"
+              "doc": "The executable to start a worker whose `sdk.command` begins with\n`program`: for `uv`, the one on `PATH`, else the pinned uv `zuke`\ninstalled, else that uv installed now (asking first on a terminal); any\nother program unchanged. The `zuke` binary hands this to the engine as its\n`resolveProgram`.\n"
             }
           ]
         }
