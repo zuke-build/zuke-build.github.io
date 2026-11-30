@@ -453,6 +453,28 @@ const cdMoreIcons: Record<string, string> = {
 ---
 
 <Base>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "Zuke",
+      url: "https://zuke.build",
+      description:
+        "A code-first, strongly-typed build automation system: builds and CI/CD pipelines as typed code in TypeScript or Python.",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS, Windows",
+      license: "https://opensource.org/licenses/MIT",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      codeRepository: "https://github.com/zuke-build/zuke",
+      sameAs: [
+        "https://github.com/zuke-build/zuke",
+        "https://www.npmjs.com/package/@zuke-build/core",
+        "https://jsr.io/@zuke/core",
+      ],
+    })}
+  />
   <!-- ░░ HERO ░░ -->
   <section class="hero">
     <div class="container hero__grid">

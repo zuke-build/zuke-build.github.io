@@ -1,11 +1,13 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import pagefind from "./src/integrations/pagefind.ts";
+import sitemap from "./src/integrations/sitemap.ts";
 
-// `zuke-build.github.io` is an organization root Pages site, so it is served
-// from the domain root — `base` stays at "/".
+// Served from the custom domain in public/CNAME, at the root — `base` stays
+// at "/". `site` must match that domain: it is the canonical URL of every page
+// and of every sitemap entry, and zuke-build.github.io only redirects here.
 export default defineConfig({
-  site: "https://zuke-build.github.io",
+  site: "https://zuke.build",
   trailingSlash: "ignore",
   // The API reference moved from /docs/api to the standalone /api section.
   redirects: {
@@ -18,5 +20,5 @@ export default defineConfig({
     },
   },
   // Full-text search over the docs + API reference (see src/integrations).
-  integrations: [pagefind()],
+  integrations: [pagefind(), sitemap()],
 });
