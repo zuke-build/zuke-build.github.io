@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "zuke@1.5.0",
+  "generated": "zuke@1.6.0",
   "packages": [
     {
       "name": "zuke",
@@ -1292,7 +1292,7 @@
     {
       "name": "zuke.tools.ai",
       "dir": "ai",
-      "summary": "`@zuke/ai` 2.13.2: `@zuke/ai` — AI-powered code review for Zuke builds.",
+      "summary": "`@zuke/ai` 2.15.0: `@zuke/ai` — AI-powered code review for Zuke builds.",
       "symbols": [
         {
           "name": "AiTasks",
@@ -11128,7 +11128,7 @@
     {
       "name": "zuke.tools.deno",
       "dir": "deno",
-      "summary": "`@zuke/deno` 1.6.0: `@zuke/deno` — typed `DenoTasks` wrappers for the `deno` CLI, for use in Zuke build targets.",
+      "summary": "`@zuke/deno` 1.7.0: `@zuke/deno` — typed `DenoTasks` wrappers for the `deno` CLI, for use in Zuke build targets.",
       "symbols": [
         {
           "name": "DenoAddSettings",
