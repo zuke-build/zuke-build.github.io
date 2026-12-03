@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Page not found · Zuke"
+  description="This page doesn't exist. Head back to Zuke, or jump into the docs, the API reference or the examples."
+>
+  <meta slot="head" name="robots" content="noindex" />
+  <main class="nf">
+    <img
+      src="/404.webp"
+      width="1120"
+      height="773"
+      alt=""
+    />
+    <!-- The artwork draws this text; keep it as real text for screen readers and search. -->
+    <h1 class="visually-hidden">Page not found</h1>
+    <p class="visually-hidden">Looks like you've taken a wrong turn on the build.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Back to Zuke</a>
+      <a class="btn btn-ghost" href="/docs">Docs</a>
+      <a class="btn btn-ghost" href="/api">API reference</a>
+      <a class="btn btn-ghost" href="/examples">Examples</a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 16px 96px;
+    text-align: center;
+  }
+  .nf img {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    height: auto;
+    margin: 0 auto 28px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+</style>

@@ -29,8 +29,10 @@ export default function trailingSlash(): AstroIntegration {
     hooks: {
       "astro:build:done": async ({ dir, pages, logger }) => {
         let changed = 0;
-        for (const { pathname } of pages) {
-          const file = new URL(`${pathname}index.html`.replace(/^\//, ""), dir);
+        // 404.astro is built as /404.html, not /404/index.html.
+        const files = [...pages.map(({ pathname }) => `${pathname}index.html`), "404.html"];
+        for (const path of files) {
+          const file = new URL(path.replace(/^\//, ""), dir);
           const html = await readFile(file, "utf8").catch(() => null);
           if (html === null) continue;
           const out = slashLinks(html);
