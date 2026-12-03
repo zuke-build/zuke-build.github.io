@@ -14,6 +14,10 @@ export default defineConfig({
   redirects: {
     "/docs/api": "/api",
     "/docs/api/[...slug]": "/api/[...slug]",
+    // @zuke/tsgo was dropped once TypeScript 7 made @zuke/tsc drive the same
+    // native compiler; its old reference pages point at tsc's.
+    "/api/tsgo": "/api/tsc",
+    "/docs/api/tsgo": "/api/tsc",
   },
   markdown: {
     shikiConfig: {
