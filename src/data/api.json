@@ -55032,14 +55032,14 @@
         {
           "name": "parseImportFlags",
           "kind": "function",
-          "doc": "Parse the argument list following `zuke import`.",
+          "doc": "Parse the argument list following `zuke import`.\n",
           "signature": "function parseImportFlags(args: string[]): ImportFlags",
           "deprecated": false
         },
         {
           "name": "parseSetupFlags",
           "kind": "function",
-          "doc": "Parse the argument list following `zuke setup`.",
+          "doc": "Parse the argument list following `zuke setup`.\n",
           "signature": "function parseSetupFlags(args: string[]): SetupFlags",
           "deprecated": false
         },
