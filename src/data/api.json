@@ -2801,6 +2801,13 @@
               "doc": "Write `text` to the child's standard input, then close it.\n\nThe reason this exists is credentials. A tool that takes a password or token\nas an argument puts it in the process table, where any local user reading\n`/proc` or running `ps` can see it, and in whatever transcript the command\nline is echoed into. Tools that care offer a stdin form instead — `docker\nlogin --password-stdin` is the canonical one — and without this there was no\nway to use it: the secret had nowhere to go but argv.\n\nThe text never reaches {@link Command.commandLine}, because it is not part\nof the command line. That is the point, not a side effect.\n\nOnly affects the run paths. A {@link Command.spawn}ed long-running process\nkeeps its inherited stdin, since a service that reads from the terminal is a\ndifferent thing from a one-shot that takes a secret."
             },
             {
+              "name": "stdoutToFile",
+              "kind": "method",
+              "optional": false,
+              "signature": "stdoutToFile(path: PathLike, configure?: Configure<WriteSettings>): this",
+              "doc": "Write the process's stdout to the file at `path`, as the shell's `cmd >\npath` does: byte for byte, as it arrives, neither echoed to the terminal\nnor captured, so {@link CommandOutput.stdout} is empty and a binary or\nmulti-gigabyte output is written whole. stderr streams and is captured as\nusual. `configure` takes the {@link WriteSettings} `FileTasks.writeText`\ntakes: `(s) => s.append()` adds to the file, as `>>` does.\n\nThe file is opened before the process starts, so a path that cannot be\nwritten fails the command without running it; once open, it is replaced\n(or added to) even if the process then fails, as the shell's redirect is.\nA relative `path` resolves against the build's working directory, not\n{@link cwd}. A dry run writes nothing.\n\nWhatever reads stdout sees none: `.text()` is empty, and a tool wrapper\nthat parses its output or registers the secrets it prints for redaction\ngets nothing to work on. So send a credential-printing command's output\nto a file only when nothing will print that file.\n"
+            },
+            {
               "name": "maxCapturedBytes",
               "kind": "method",
               "optional": false,
@@ -2819,7 +2826,7 @@
               "kind": "method",
               "optional": false,
               "signature": "commandLine(): string",
-              "doc": "The command line, for diagnostics — argv joined by spaces, with the resolved\nvalue of every `secret` parameter of the enclosing run masked. This is the\nonly rendered form of the command (the echo under `--dry-run`, a\n{@link CommandError} message), so a secret passed as an argv token cannot\nleak through one. The argv given to the operating system is unchanged."
+              "doc": "The command line, for diagnostics — argv joined by spaces, then the\n{@link stdoutToFile} redirect as the shell writes it, with the resolved\nvalue of every `secret` parameter of the enclosing run masked. This is the\nonly rendered form of the command (the echo under `--dry-run`, a\n{@link CommandError} message), so a secret passed as an argv token cannot\nleak through one. The argv given to the operating system is unchanged."
             },
             {
               "name": "then",
@@ -9127,6 +9134,36 @@
           "deprecated": false
         },
         {
+          "name": "StdoutFileError",
+          "kind": "class",
+          "doc": "Raised when the file a command's stdout is sent to ({@link\nCommand.stdoutToFile}) cannot be opened. The command has not run. Its\n`cause` is the file system's own error, such as a missing directory, so the\nmessage names the file rather than reading as a tool that was not found.",
+          "signature": "class StdoutFileError extends Error",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "name",
+              "kind": "property",
+              "optional": false,
+              "signature": "name: string",
+              "doc": "The error name."
+            },
+            {
+              "name": "command",
+              "kind": "property",
+              "optional": false,
+              "signature": "command: string",
+              "doc": "The command line that was not run, redirect included."
+            },
+            {
+              "name": "path",
+              "kind": "property",
+              "optional": false,
+              "signature": "path: string",
+              "doc": "The file that could not be opened."
+            }
+          ]
+        },
+        {
           "name": "StreamTasks",
           "kind": "variable",
           "doc": "Byte streams, on whichever runtime the build runs on.",
@@ -10732,6 +10769,13 @@
               "optional": false,
               "signature": "maxCapturedBytes(bytes: number): this",
               "doc": "Cap how much of **each** captured stream the run keeps in memory, in bytes\n(default 8 MiB). Once the cap is reached the oldest bytes are dropped,\n`CommandOutput.truncated` is set, and `CommandOutput.text` prefixes a\nnotice. Raise it for a tool whose whole output must be parsed — a coverage\nreport, a `--json` dump — and lower it to bound a chatty one. Live\nstreaming to the terminal is never capped.\n"
+            },
+            {
+              "name": "stdoutToFile",
+              "kind": "method",
+              "optional": false,
+              "signature": "stdoutToFile(path: PathLike, configure?: Configure<WriteSettings>): this",
+              "doc": "Write the tool's stdout to the file at `path`, as the shell's `tool >\npath` does: byte for byte, neither echoed nor captured, so the output's\n`stdout` is empty. `(s) => s.append()` adds to the file, as `>>` does. The\nfile is opened before the tool starts; a relative `path` resolves against\nthe build's working directory, not {@link cwd}. See\n{@link \"./shell.ts\".Command.stdoutToFile}.\n\n```ts\nawait CmdTasks.exec(\"marked-man\", (s) =>\n  s.args(\"man/marked.1.md\").stdoutToFile(\"man/marked.1\"));\n```"
             },
             {
               "name": "toolPath",
