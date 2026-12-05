@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "zuke@1.6.0",
+  "generated": "zuke@1.7.0",
   "packages": [
     {
       "name": "zuke",
@@ -30904,7 +30904,7 @@
     {
       "name": "zuke.tools.jsr",
       "dir": "jsr",
-      "summary": "`@zuke/jsr` 1.0.2: `@zuke/jsr` — tools for the [JSR](https://jsr.io) registry in Zuke builds: typed `JsrTasks` wrappers for the `jsr` CLI (publish, add, remove), plus read-only registry queries to check which versions are already published.",
+      "summary": "`@zuke/jsr` 1.0.3: `@zuke/jsr` — tools for the [JSR](https://jsr.io) registry in Zuke builds: typed `JsrTasks` wrappers for the `jsr` CLI (publish, add, remove), plus read-only registry queries to check which versions are already published.",
       "symbols": [
         {
           "name": "JsrAddSettings",
@@ -37477,7 +37477,7 @@
     {
       "name": "zuke.tools.release_please",
       "dir": "release_please",
-      "summary": "`@zuke/release-please` 1.0.3: `@zuke/release-please` — typed `ReleasePleaseTasks` wrappers for the [release-please](https://github.com/googleapis/release-please) CLI, for use in Zuke builds (maintaining release PRs and cutting GitHub releases).",
+      "summary": "`@zuke/release-please` 1.0.4: `@zuke/release-please` — typed `ReleasePleaseTasks` wrappers for the [release-please](https://github.com/googleapis/release-please) CLI, for use in Zuke builds (maintaining release PRs and cutting GitHub releases).",
       "symbols": [
         {
           "name": "ReleasePleaseGithubReleaseSettings",
