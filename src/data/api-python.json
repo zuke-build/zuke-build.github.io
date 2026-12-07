@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "zuke@1.7.0",
+  "generated": "zuke@1.8.0",
   "packages": [
     {
       "name": "zuke",
@@ -1292,7 +1292,7 @@
     {
       "name": "zuke.tools.ai",
       "dir": "ai",
-      "summary": "`@zuke/ai` 2.15.0: `@zuke/ai` — AI-powered code review for Zuke builds.",
+      "summary": "`@zuke/ai` 2.17.1: `@zuke/ai` — AI-powered code review for Zuke builds.",
       "symbols": [
         {
           "name": "AiTasks",
@@ -1313,7 +1313,7 @@
               "kind": "method",
               "optional": false,
               "signature": "static async preflight(ctx: ServiceContext, configure: Callable[[ReviewSettings], ReviewSettings]) -> None",
-              "doc": "Run the reviewers' preflight: on a comment-started run, refuse a commenter\nwho may not start a review. A no-op on any other run."
+              "doc": "Run the reviewers' preflight: on a comment-started run, refuse a commenter\nwho may not start a review, and for an admitted command the generated\nworkflow lets stand in for the pull request's own review, re-run that\nreview and set the step's `rerun=true` output. A no-op on any other run."
             }
           ]
         },
@@ -1399,6 +1399,36 @@
           ]
         },
         {
+          "name": "FallbackSettings",
+          "kind": "class",
+          "doc": "Settings for a reviewer's fallback, configured through\n`Reviewer.fallback((f) => …)`. `.provider(...)` and `.apiKey(...)` are\nrequired for the fallback to be used; the model defaults to the provider's\nrecommended one.",
+          "signature": "class FallbackSettings(Settings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "provider",
+              "kind": "method",
+              "optional": false,
+              "signature": "provider(provider: Literal['claude', 'openai', 'gemini', 'claude-code']) -> Self",
+              "doc": "Set the fallback's provider."
+            },
+            {
+              "name": "api_key",
+              "kind": "method",
+              "optional": false,
+              "signature": "api_key(api_key: str) -> Self",
+              "doc": "Set the fallback's key, from a secret parameter or a literal string."
+            },
+            {
+              "name": "model",
+              "kind": "method",
+              "optional": false,
+              "signature": "model(model: str) -> Self",
+              "doc": "Override the fallback's model (default: the provider's recommended)."
+            }
+          ]
+        },
+        {
           "name": "GateSettings",
           "kind": "class",
           "doc": "Fluent gate configuration passed to \"./reviewer.ts\".Reviewer.failWhen.",
@@ -1432,7 +1462,7 @@
               "name": "provider",
               "kind": "method",
               "optional": false,
-              "signature": "provider(provider: Literal['claude', 'openai', 'gemini']) -> Self",
+              "signature": "provider(provider: Literal['claude', 'openai', 'gemini', 'claude-code']) -> Self",
               "doc": "Set the model provider (required)."
             },
             {
@@ -1448,6 +1478,13 @@
               "optional": false,
               "signature": "model(model: str) -> Self",
               "doc": "Override the model (default: the provider's recommended model)."
+            },
+            {
+              "name": "fallback",
+              "kind": "method",
+              "optional": false,
+              "signature": "fallback(configure: Callable[[FallbackSettings], FallbackSettings]) -> Self",
+              "doc": "Where to send the review when the primary provider cannot: its key is\nmissing, or its call fails — a subscription out of quota, a CLI that is\nmissing or errors, an API still failing after its retries. Every call of\nthe review (the assessment, verify, adjudication, the reworded-finding\ncheck) falls back the same way, and the report says when one did, and\nwhy, so a stand-in review is never mistaken for the primary's.\n\n``ts\nr.provider(\"claude-code\").apiKey(this.claudeToken)\n  .fallback((f) => f.provider(\"openai\").apiKey(this.openaiKey));\n``\n\nPairs with `claude-code`: a subscription's usage limit is a failure an API\nkey does not share. With `.skipIfKeyMissing()`, the review skips only when\nneither key is set."
             },
             {
               "name": "effort",
@@ -1525,6 +1562,13 @@
               "optional": false,
               "signature": "comment_token(token: str) -> Self",
               "doc": "The token used to post the PR/MR comment. Defaults to the active host's\nconventional env var: `GITHUB_TOKEN` (GitHub), `GITLAB_TOKEN` (GitLab),\n`SYSTEM_ACCESSTOKEN` (Azure), `BITBUCKET_TOKEN` (Bitbucket).\n\nA function is called each time a post needs the token — for a token that\ndoes not exist until the build mints it, such as a GitHub App installation\ntoken narrowed to `pull_requests: write`, which makes the comments the\napp's rather than `github-actions[bot]`'s. A function that mints should\nremember its result, since a review posts more than once. The generated\nworkflow cannot name a secret for a function, so it passes the host's\ndefault token alongside, for the function to fall back to."
+            },
+            {
+              "name": "withhold_env",
+              "kind": "method",
+              "optional": false,
+              "signature": "withhold_env(*secrets: str) -> Self",
+              "doc": "Secrets a CLI provider's tool must not see, as the parameters that read\nthem or as variable names — the build's other credentials, such as a\nGitHub App's private key a commentToken function mints with. The\nCLI is handed the subscription token alone: the runner's own tokens, the\nfallback's key and a parameter comment token are withheld without being\nnamed here. Repeated calls add to the list."
             },
             {
               "name": "github_token",
@@ -9211,7 +9255,7 @@
     {
       "name": "zuke.tools.claude",
       "dir": "claude",
-      "summary": "`@zuke/claude` 1.1.2: `@zuke/claude` — a typed [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI (`claude`) task wrapper for Zuke builds.",
+      "summary": "`@zuke/claude` 1.2.0: `@zuke/claude` — a typed [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI (`claude`) task wrapper for Zuke builds.",
       "symbols": [
         {
           "name": "ClaudeCommandSettings",
@@ -9226,6 +9270,50 @@
           "doc": "Settings for a `claude config …` invocation (manage configuration).",
           "signature": "class ClaudeConfigSettings(ClaudeCommandSettings)",
           "deprecated": false
+        },
+        {
+          "name": "ClaudeInstallSettings",
+          "kind": "class",
+          "doc": "Fluent settings for ClaudeTasks.install: the release to install and\nwhere to put it. version is required.",
+          "signature": "class ClaudeInstallSettings(Settings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "version",
+              "kind": "method",
+              "optional": false,
+              "signature": "version(version: str) -> Self",
+              "doc": "The exact release, such as `\"2.1.337\"`. A channel such as `latest` is\nrefused: a build installs the same CLI every time it runs."
+            },
+            {
+              "name": "dest_dir",
+              "kind": "method",
+              "optional": false,
+              "signature": "dest_dir(dir: str) -> Self",
+              "doc": "The directory to install `claude` into. Defaults to a per-version\ndirectory under `.zuke/tools`, so two versions never share a path."
+            },
+            {
+              "name": "checksums",
+              "kind": "method",
+              "optional": false,
+              "signature": "checksums(by_platform: Mapping[str, str]) -> Self",
+              "doc": "Pin the binary's SHA-256 for each platform, keyed by the release's\nplatform name (`linux-x64`, `darwin-arm64`, `win32-x64`, …). With a pin\nthe release manifest is not fetched, so the integrity check does not\nrest on the download host. Without one, the checksum the release's\n`manifest.json` records is used; a platform missing from the pins is\nrefused, never installed unchecked."
+            },
+            {
+              "name": "platform",
+              "kind": "method",
+              "optional": false,
+              "signature": "platform(platform: object) -> Self",
+              "doc": "Install for this platform rather than the host's."
+            },
+            {
+              "name": "download",
+              "kind": "method",
+              "optional": false,
+              "signature": "download(fn: object) -> Self",
+              "doc": "Override the downloader (an HTTPS download by default; a test seam)."
+            }
+          ]
         },
         {
           "name": "ClaudeMcpSettings",
@@ -9246,7 +9334,7 @@
               "kind": "method",
               "optional": false,
               "signature": "prompt(text: str) -> Self",
-              "doc": "The prompt to run non-interactively. Required."
+              "doc": "The prompt to run non-interactively, as the `--print` argument. One of\nthis or stdinPrompt is required."
             },
             {
               "name": "model",
@@ -9366,6 +9454,69 @@
               "optional": false,
               "signature": "verbose() -> Self",
               "doc": "Emit verbose logging (`--verbose`)."
+            },
+            {
+              "name": "stdin_prompt",
+              "kind": "method",
+              "optional": false,
+              "signature": "stdin_prompt(text: str) -> Self",
+              "doc": "Send the prompt on standard input instead of as an argument — `claude\n--print` with no prompt operand reads it from stdin. For a prompt too\nlarge for a command line, or one that should not appear in the process\ntable. With a prompt too, both are sent, as `cat file | claude -p\n\"question\"` sends both: the prompt operand, and stdin as its input."
+            },
+            {
+              "name": "system_prompt",
+              "kind": "method",
+              "optional": false,
+              "signature": "system_prompt(text: str) -> Self",
+              "doc": "Replace the default system prompt entirely (`--system-prompt`)."
+            },
+            {
+              "name": "json_schema",
+              "kind": "method",
+              "optional": false,
+              "signature": "json_schema(schema: str) -> Self",
+              "doc": "Validate the final answer against a JSON Schema, given as JSON text\n(`--json-schema`). With `outputFormat(\"json\")` the validated value is the\nresult's `structured_output` field."
+            },
+            {
+              "name": "tools",
+              "kind": "method",
+              "optional": false,
+              "signature": "tools(*names: str) -> Self",
+              "doc": "The built-in tools to make available (`--tools`). Called with no names it\nrenders `--tools \"\"`, which makes none available."
+            },
+            {
+              "name": "effort",
+              "kind": "method",
+              "optional": false,
+              "signature": "effort(level: Literal['low', 'medium', 'high', 'xhigh', 'max']) -> Self",
+              "doc": "The effort level for the session (`--effort`)."
+            },
+            {
+              "name": "safe_mode",
+              "kind": "method",
+              "optional": false,
+              "signature": "safe_mode() -> Self",
+              "doc": "Start with every customization — CLAUDE.md, skills, plugins, hooks, MCP\nservers, custom agents — disabled (`--safe-mode`). Unlike `--bare`,\nsubscription (OAuth) authentication keeps working."
+            },
+            {
+              "name": "no_session_persistence",
+              "kind": "method",
+              "optional": false,
+              "signature": "no_session_persistence() -> Self",
+              "doc": "Don't save the session to disk (`--no-session-persistence`)."
+            },
+            {
+              "name": "strict_mcp_config",
+              "kind": "method",
+              "optional": false,
+              "signature": "strict_mcp_config() -> Self",
+              "doc": "Only use MCP servers from `--mcp-config` (`--strict-mcp-config`)."
+            },
+            {
+              "name": "setting_sources",
+              "kind": "method",
+              "optional": false,
+              "signature": "setting_sources(*sources: Literal['user', 'project', 'local']) -> Self",
+              "doc": "The setting sources to load (`--setting-sources`). Called with none it\nrenders `--setting-sources \"\"`, which loads no user, project or local\nsettings file."
             }
           ]
         },
@@ -9403,6 +9554,13 @@
               "optional": false,
               "signature": "static async update(ctx: ServiceContext, configure: Callable[[ClaudeUpdateSettings], ClaudeUpdateSettings] | None=None) -> ExecResult",
               "doc": "Self-update the CLI (`claude update`)."
+            },
+            {
+              "name": "install",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async install(ctx: ServiceContext, configure: Callable[[ClaudeInstallSettings], ClaudeInstallSettings]) -> object",
+              "doc": "Install the CLI from Claude Code's native release, the binary its own\ninstaller downloads, and resolve to the installed `claude`. The download\nis checked against a SHA-256 before it is installed: the one\nClaudeInstallSettings.checksums pins, or else the one the\nrelease's manifest records. Nothing runs at install time. Point a task at\nthe result with `.toolPath(...)`.\n\n``ts\nconst claude = await ClaudeTasks.install((s) => s.version(\"2.1.337\"));\nawait ClaudeTasks.run((s) => s.toolPath(String(claude)).prompt(\"hi\"));\n``"
             }
           ]
         },
