@@ -6,9 +6,11 @@ This is the marketing and documentation website for
 **[Zuke](https://github.com/zuke-build/zuke)** — an [Astro](https://astro.build)
 site whose every build step is driven by Zuke itself (see [`build.ts`](./build.ts)).
 
-> This file, `AGENTS.md`, is the single source of truth for both humans and
-> agents. `CLAUDE.md` is a thin pointer whose entire content is `@AGENTS.md`, so
-> Claude Code loads this file and there is exactly one copy to maintain.
+> This file is the single source of truth for both humans and agents;
+> `CLAUDE.md` is a pointer to it. It holds the rules. The mechanics behind
+> them (the Playwright check, adding a language SDK, the search index) are in
+> [`MAINTAINING.md`](./MAINTAINING.md): read the matching section there when a
+> task touches one of them.
 >
 > [`PRODUCT.md`](./PRODUCT.md) is the brand and positioning brief — who the
 > visitor is, what the page must make them believe, and the design principles
@@ -60,54 +62,19 @@ A change passes when, in **both** themes at **every** width:
 
 ### How to check
 
-A human can resize the browser and use the theme toggle in the nav. To verify
-it mechanically, build and preview, then drive the preview with Playwright:
-
-```sh
-./zuke build
-npx astro preview --port 4321
-```
-
-The theme resolves from `prefers-color-scheme` when no choice is stored (see
-the no-flash script in [`src/layouts/Base.astro`](./src/layouts/Base.astro)), so
-Playwright's `colorScheme` option selects it — no need to script the toggle.
-Install Playwright into a scratch directory rather than adding it to
-`package.json`; it is a verification tool, not a dependency of this site. Some
-agent environments ship Chromium already (commonly at
-`/opt/pw-browsers/chromium`, with `PLAYWRIGHT_BROWSERS_PATH` set) — point
-`executablePath` at it instead of downloading another copy; otherwise a plain
-`npx playwright install chromium` is fine.
-
-```js
-import { chromium } from "playwright";
-
-const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
-for (const theme of ["dark", "light"]) {
-  for (const width of [1280, 820, 390]) {
-    const ctx = await b.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
-    const p = await ctx.newPage();
-    await p.goto("http://localhost:4321/", { waitUntil: "networkidle" });
-    await p.emulateMedia({ reducedMotion: "reduce" });   // reveals settle instantly
-    const overflow = await p.evaluate(() =>
-      document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (overflow > 0) throw new Error(`${theme} @ ${width}px overflows by ${overflow}px`);
-    await p.screenshot({ path: `/tmp/${theme}-${width}.png`, fullPage: true });
-    await ctx.close();
-  }
-}
-await b.close();
-```
-
-Then **look at the screenshots** — the overflow assertion catches one failure
-mode, not all of them. Check every page a change touches, not only the landing
-page.
+Build, preview, and drive both themes at each width with Playwright, then
+**look at the screenshots** of every page the change touches. The script and
+setup are in [`MAINTAINING.md`](./MAINTAINING.md#checking-a-change-visually).
+Never add Playwright to `package.json`; it is a verification tool, not a
+dependency of this site.
 
 ### Reduced motion
 
 The site leans on scroll reveals (`data-reveal`), ambient glows and gradients.
 `prefers-reduced-motion: reduce` must degrade to a **visible default** — content
 may never be gated on a transition that never fires. Verify new revealed
-content with `reducedMotion: "reduce"` as above.
+content with `reducedMotion: "reduce"`, as the script in `MAINTAINING.md`
+does.
 
 ## Generated files — never edit by hand
 
@@ -133,17 +100,8 @@ the synced `tools.ts`, so never hard-code a package count in copy.
 The site documents one engine and a build SDK per language. TypeScript's guide
 is the main docs; every other SDK has its own guide under
 `src/pages/docs/<id>/`. [`src/data/sdks.ts`](./src/data/sdks.ts) is the one list
-of SDKs: the API reference routes (`/api` for the first entry, `/api/<id>` for
-the rest, all from `src/pages/api/[...slug].astro`), the language tabs on the
-API overview, the API sidebar and the docs sidebar's per-SDK group are all
-derived from it. To add a language:
-
-1. Have the SDK's repository emit the `api.json` contract (schema 1, the shape
-   `src/data/api.json` already has) and sync it to `src/data/api-<id>.json`, as
-   zuke-python's `sync_website` does.
-2. Add its entry to `src/data/sdks.ts`, importing that file.
-3. Write its guide under `src/pages/docs/<id>/` and list the pages in the
-   entry's `docs`.
+of SDKs: the API routes, language tabs and sidebars are derived from it. Adding a language is a three-step checklist in
+[`MAINTAINING.md`](./MAINTAINING.md#adding-a-language-sdk).
 
 Prose about the SDK traces to its own repository: its README, its docstrings
 (which are the API reference) and its `CHANGELOG.md`.
@@ -181,9 +139,8 @@ run when PATH has no Node 26 or newer.
 site`** and is the required status check on `main` — renaming it silently
 un-gates the branch.
 
-Full-text search is a Pagefind index built after `astro build` (see
-`src/integrations/pagefind.ts`); `astro dev` does not build it, so the dev
-server serves whatever the last `dist/` build produced.
+`astro dev` does not build the search index; see
+[`MAINTAINING.md`](./MAINTAINING.md#search-index).
 
 ## Repository layout
 
