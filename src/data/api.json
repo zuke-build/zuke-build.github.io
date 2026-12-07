@@ -58277,7 +58277,7 @@
               "kind": "method",
               "optional": false,
               "signature": "preflight(configure: Configure<ReviewSettings>): Promise<void>",
-              "doc": "Run the reviewers' preflight: on a comment-started run, refuse a commenter\nwho may not start a review. A no-op on any other run."
+              "doc": "Run the reviewers' preflight: on a comment-started run, refuse a commenter\nwho may not start a review, and for an admitted command the generated\nworkflow lets stand in for the pull request's own review, re-run that\nreview and set the step's `rerun=true` output. A no-op on any other run."
             }
           ]
         },
@@ -59470,7 +59470,7 @@
               "kind": "method",
               "optional": false,
               "signature": "preflight(context: ValidationContext): Promise<void>",
-              "doc": "The run's preflight: on a comment-started run, refuse a commenter who may\nnot start a review before any target — a dependency included — has\nstarted (see {@link Validation.preflight}). A no-op on any other run."
+              "doc": "The run's preflight: on a comment-started run, refuse a commenter who may\nnot start a review before any target — a dependency included — has\nstarted (see {@link Validation.preflight}), and, for an admitted command\nthe generated workflow lets stand in for the pull request's own review,\nre-run that review and set the step's `rerun=true` output. A no-op on any\nother run."
             },
             {
               "name": "validate",
