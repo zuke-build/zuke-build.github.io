@@ -5,6 +5,7 @@ import RenameDemo from "../components/RenameDemo.astro";
 import CopyBlock from "../components/CopyBlock.astro";
 import CopyCode from "../components/CopyCode.astro";
 import { Code } from "astro:components";
+import { distBadges, trustBadges, readBadge } from "../data/badges.ts";
 import { toolGroups, corePackages, packageCount } from "../data/tools.ts";
 import { adopters } from "../data/users.ts";
 
@@ -570,20 +571,11 @@ const canaryPlatforms = [
 ];
 
 // Supporting enterprise features shown as a compact pair below the band.
-// Badges, with the same images and links as the Zuke README. Distribution
-// badges sit under the hero; the trust badges back the security section.
-const distBadges = [
-  { alt: "npm", href: "https://www.npmjs.com/package/@zuke-build/core", src: "https://img.shields.io/npm/v/@zuke-build/core?label=npm&logo=npm" },
-  { alt: "JSR", href: "https://jsr.io/@zuke/core", src: "https://jsr.io/badges/@zuke/core" },
-  { alt: "JSR score", href: "https://jsr.io/@zuke/core", src: "https://jsr.io/badges/@zuke/core/score" },
-  { alt: "PyPI", href: "https://pypi.org/project/zuke/", src: "https://img.shields.io/pypi/v/zuke?label=PyPI&logo=pypi&logoColor=white" },
-  { alt: "License: MIT", href: "https://github.com/zuke-build/zuke/blob/master/LICENSE", src: "https://img.shields.io/badge/license-MIT-yellow.svg" },
-];
-const trustBadges = [
-  { alt: "OpenSSF Best Practices", href: "https://www.bestpractices.dev/projects/14036", src: "https://www.bestpractices.dev/projects/14036/badge" },
-  { alt: "CI", href: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml", src: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml/badge.svg" },
-  { alt: "Coverage", href: "https://codecov.io/gh/zuke-build/zuke", src: "https://codecov.io/gh/zuke-build/zuke/branch/master/graph/badge.svg" },
-];
+// Badge values are read at build time; the page script refreshes them.
+const allBadges = [...distBadges, ...trustBadges];
+const badgeValues = new Map(
+  await Promise.all(allBadges.map(async (b) => [b.label, await readBadge(b)] as const)),
+);
 
 // "Bring what you have": what `zuke import` writes from each source, trimmed
 // to the target itself. The shapes follow packages/cli's import generators
@@ -818,7 +810,13 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     </div>
     <ul class="container badges" aria-label="Releases and license">
       {distBadges.map((b) => (
-        <li><a href={b.href} target="_blank" rel="noopener noreferrer"><img src={b.src} alt={b.alt} height="20" loading="lazy" decoding="async" /></a></li>
+        <li>
+          <a class="badge" href={b.href} target="_blank" rel="noopener noreferrer"
+            data-badge={b.label} data-bad={badgeValues.get(b.label)?.bad ? "" : undefined}>
+            <span class="badge__label">{b.label}</span>
+            <span class="badge__val">{badgeValues.get(b.label)?.value}</span>
+          </a>
+        </li>
       ))}
     </ul>
     <div class="container users">
@@ -1951,6 +1949,22 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   </section>
 
   <script>
+    // Badges: refresh the build-time values, so a release or a CI run since
+    // the last deploy shows. A failed read keeps what the build wrote.
+    import { distBadges, trustBadges, readBadge } from "../data/badges.ts";
+    for (const badge of [...distBadges, ...trustBadges]) {
+      void readBadge(badge).then((v) => {
+        if (!v) return;
+        document.querySelectorAll<HTMLElement>(`[data-badge="${badge.label}"]`).forEach((a) => {
+          const val = a.querySelector(".badge__val");
+          if (val) val.textContent = v.value;
+          a.toggleAttribute("data-bad", v.bad);
+        });
+      });
+    }
+  </script>
+
+  <script>
     // CI section: type the generated YAML out once when it comes into view.
     {
       const grid = document.querySelector<HTMLElement>("[data-ci-typing]");
@@ -2017,7 +2031,13 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         </p>
         <ul class="badges badges--center" aria-label="Security and quality checks">
           {trustBadges.map((b) => (
-            <li><a href={b.href} target="_blank" rel="noopener noreferrer"><img src={b.src} alt={b.alt} height="20" loading="lazy" decoding="async" /></a></li>
+            <li>
+              <a class="badge" href={b.href} target="_blank" rel="noopener noreferrer"
+                data-badge={b.label} data-bad={badgeValues.get(b.label)?.bad ? "" : undefined}>
+                <span class="badge__label">{b.label}</span>
+                <span class="badge__val">{badgeValues.get(b.label)?.value}</span>
+              </a>
+            </li>
           ))}
         </ul>
       </header>
@@ -3638,19 +3658,39 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   }
 
   /* badge rows (images and links as in the Zuke README) */
+  /* inline chips in balanced lines, so a narrow screen never leaves one
+     chip alone on the last row (flex wrapping cannot balance) */
   .badges {
     list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin-top: 18px;
     padding-block: 0;
+    text-wrap: balance;
+    line-height: 0;
   }
-  .badges--center { justify-content: center; padding: 0; margin: 22px 0 0; }
-  .badges li { display: flex; }
-  .badges a { display: flex; border-radius: 4px; transition: transform 0.2s ease; }
-  .badges a:hover { transform: translateY(-2px); }
-  .badges img { height: 20px; width: auto; display: block; }
+  .badges--center { text-align: center; padding: 0; margin: 22px 0 0; }
+  .badges li { display: inline-flex; margin: 0 8px 8px 0; }
+  .badges--center li { margin: 0 4px 8px; }
+  .badge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 4px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-raised);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .badge:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .badge__val { color: var(--accent); font-weight: 700; }
+  .badge__val:empty { display: none; }
+  .badge[data-bad] .badge__val { color: var(--err); }
+  /* the paper accent is 4.4:1 on the chip; the stronger one clears AA */
+  :root[data-theme="light"] .badge__val { color: var(--accent-strong); }
 
   /* bring what you have: before → after cards */
   .mig {
