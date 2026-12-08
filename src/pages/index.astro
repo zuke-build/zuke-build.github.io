@@ -285,6 +285,14 @@ const providers = [
     svg: `<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>`,
   },
   {
+    name: "Claude Code",
+    color: "#d97757",
+    // The review runs on a Claude subscription; the fixer is not documented to.
+    reviewOnly: true,
+    // terminal prompt
+    svg: `<path d="M4 7l5 5-5 5"/><path d="M12 18h8"/>`,
+  },
+  {
     name: "OpenAI",
     color: "#10a37f",
     // hexagon with a node
@@ -1044,6 +1052,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
           <li><strong><code>.discussion()</code> reads the PR thread</strong> — quote a finding's ID to contest it and the reviewer upholds it or dismisses it on the merits, then remembers the dismissal.</li>
           <li><code>.fileContext()</code> and <code>.conventionsFile()</code> judge whole files against <em>your</em> rules — not lone hunks against generic taste.</li>
           <li>Security, secrets, correctness, licensing, or code quality — built-in rubrics, tunable with <code>.criteria()</code>.</li>
+          <li><strong>Runs on your Claude subscription</strong> — <code>.provider("claude-code")</code> reviews through the Claude Code CLI with your Pro, Max, Team or Enterprise plan instead of API credits, with a <code>.fallback()</code> to an API provider for when the usage limit hits. <a href="/docs/ai-review#subscription">How →</a></li>
           <li><strong><code>.comment()</code> posts the verdict to the PR/MR</strong> — GitHub, GitLab, Azure &amp; Bitbucket — and <code>aiReviewWorkflow()</code> generates the CI workflow for every host.</li>
         </ul>
         <div class="providers">
@@ -1113,7 +1122,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
               into the redirect. Won't be re-raised.
             </p>
           </div>
-          <p class="review__foot">via @zuke/ai · claude-opus-4-8 · verify + discussion · tokens: 1234 in · 567 out · 1801 total</p>
+          <p class="review__foot">via @zuke/ai · claude-opus-5-5 · verify + discussion · tokens: 1234 in · 567 out · 1801 total</p>
         </div>
       </div>
     </div>
@@ -1141,7 +1150,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         </ul>
         <div class="providers">
           <span class="providers__label">Heals with</span>
-          {providers.map((p) => (
+          {providers.filter((p) => !p.reviewOnly).map((p) => (
             <span class="provider" style={`--c:${p.color}`}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
