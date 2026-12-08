@@ -68,6 +68,19 @@ const copyText = copy ??
   .ccode__btn:focus-visible { opacity: 1; }
   .ccode__btn:hover { border-color: var(--term-accent); color: var(--term-ink); }
   .ccode__btn.copied { border-color: var(--term-ok); color: var(--term-ok); opacity: 1; }
+  /* say it in words too: the icon swap alone is easy to miss */
+  .ccode__btn.copied::after,
+  :global(.ccode__linebtn.copied)::after {
+    content: "Copied";
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    font: 600 0.7rem/1 var(--font-mono);
+    color: var(--term-ok);
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .ccode__idone { display: none; }
   .ccode__btn.copied .ccode__icopy { display: none; }
   .ccode__btn.copied .ccode__idone { display: block; }
@@ -75,14 +88,18 @@ const copyText = copy ??
   /* per-command buttons (multi mode) are injected client-side, so Astro's
      style scoping can't reach them: these must be :global to apply. */
   .ccode--multi :global(pre.astro-code) { padding-right: 22px; }
-  .ccode--multi :global(pre.astro-code .line) { display: inline-flex; align-items: center; min-width: 100%; }
+  /* A plain block, not a flex row: as flex items the syntax tokens were each
+     squeezed on their own, so a long command wrapped mid-word on phones. The
+     button is pinned to the right and the text keeps clear of it. */
+  .ccode--multi :global(pre.astro-code .line) { display: inline-block; position: relative; min-width: 100%; padding-right: 22px; box-sizing: border-box; }
   :global(.ccode__linebtn) {
+    position: absolute;
+    top: 0;
+    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: none;
-    margin-left: auto;
-    padding: 0 0 0 14px;
+    padding: 0 0 0 6px;
     height: 20px;
     background: none;
     border: 0;
@@ -110,8 +127,14 @@ const copyText = copy ??
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(text());
+        // the visible "Copied" is CSS; screen readers hear the new name
+        const label = btn.getAttribute("aria-label");
         btn.classList.add("copied");
-        setTimeout(() => btn.classList.remove("copied"), 1600);
+        btn.setAttribute("aria-label", "Copied");
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          if (label !== null) btn.setAttribute("aria-label", label);
+        }, 1600);
       } catch {
         /* clipboard unavailable */
       }

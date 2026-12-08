@@ -468,3 +468,10 @@ pre.astro-code code {
   border: 3px solid var(--bg);
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }
+
+/* Cross-document view transitions: pages cross-fade instead of flashing
+   white between navigations. CSS only, so no script re-runs are involved;
+   browsers without support just navigate as before. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}

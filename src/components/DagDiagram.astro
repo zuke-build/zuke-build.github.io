@@ -64,8 +64,9 @@ const pathNarrow = ([a, b]: string[]) => {
   <div class="dag__head">
     <span class="dag__dot"></span><span class="dag__dot"></span><span class="dag__dot"></span>
     <span class="dag__title">zuke · resolving target graph</span>
+    <span class="dag__status" aria-hidden="true"></span>
   </div>
-  <svg viewBox="-20 -8 744 200" class="dag__svg dag__svg--wide" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="-20 -22 744 214" class="dag__svg dag__svg--wide" xmlns="http://www.w3.org/2000/svg">
     {edges.map((e, i) => (
       <>
         <path d={path(e)} class="dag__edge" />
@@ -74,8 +75,9 @@ const pathNarrow = ([a, b]: string[]) => {
     ))}
 
     {nodes.map((n, i) => (
-      <g class="dag__node" style={`animation-delay:${i * 0.45}s`}
+      <g class="dag__node" data-node={n.id} style={`animation-delay:${i * 0.45}s`}
          transform={`translate(${n.x - W / 2} ${n.y - H / 2})`}>
+        <text x={W / 2} y="-7" class="dag__tag">cached</text>
         <rect width={W} height={H} rx="8" class="dag__box" />
         <circle cx="18" cy={H / 2} r="4.5" class="dag__pulse" />
         <text x="34" y={H / 2 + 5} class="dag__label">{n.id}</text>
@@ -83,7 +85,7 @@ const pathNarrow = ([a, b]: string[]) => {
     ))}
   </svg>
 
-  <svg viewBox="-4 0 318 366" class="dag__svg dag__svg--narrow" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="-4 -16 318 382" class="dag__svg dag__svg--narrow" xmlns="http://www.w3.org/2000/svg">
     {edges.map((e, i) => (
       <>
         <path d={pathNarrow(e)} class="dag__edge" />
@@ -92,8 +94,9 @@ const pathNarrow = ([a, b]: string[]) => {
     ))}
 
     {nodesNarrow.map((n, i) => (
-      <g class="dag__node" style={`animation-delay:${i * 0.45}s`}
+      <g class="dag__node" data-node={n.id} style={`animation-delay:${i * 0.45}s`}
          transform={`translate(${n.x - WN / 2} ${n.y - HN / 2})`}>
+        <text x={WN / 2} y="-6" class="dag__tag">cached</text>
         <rect width={WN} height={HN} rx="8" class="dag__box" />
         <circle cx="16" cy={HN / 2} r="4.5" class="dag__pulse" />
         <text x="31" y={HN / 2 + 5} class="dag__label">{n.id}</text>
@@ -182,6 +185,36 @@ const pathNarrow = ([a, b]: string[]) => {
     50% { opacity: 1; }
   }
 
+  /* A run, played by the script: nodes go pending → running → done in the
+     order the scheduler would run them; an unchanged one comes back cached.
+     With no data-state (no JS) the graph keeps its static look. */
+  .dag__tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-anchor: middle;
+    fill: var(--term-faint);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .dag__status {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--term-faint);
+  }
+  .dag__box, .dag__label, .dag__pulse { transition: opacity 0.3s ease, stroke 0.3s ease, fill 0.3s ease; }
+  .dag__node[data-state] .dag__pulse { animation: none; }
+  .dag__node[data-state="pending"] .dag__box,
+  .dag__node[data-state="pending"] .dag__label { opacity: 0.45; }
+  .dag__node[data-state="pending"] .dag__pulse { fill: var(--term-border); }
+  .dag__node[data-state="running"] .dag__box { stroke: var(--term-accent); }
+  .dag__node[data-state="running"] .dag__pulse { animation: pulse 0.8s ease-in-out infinite; }
+  .dag__node[data-state="done"] .dag__pulse { fill: var(--term-ok); }
+  .dag__node[data-state="cached"] .dag__box { stroke-dasharray: 4 3; }
+  .dag__node[data-state="cached"] .dag__label { opacity: 0.6; }
+  .dag__node[data-state="cached"] .dag__pulse { fill: var(--term-faint); }
+  .dag__node[data-state="cached"] .dag__tag { opacity: 1; }
+
   @media (prefers-reduced-motion: reduce) {
     .dag__flow, .dag__box, .dag__pulse { animation: none; }
     .dag__flow { stroke-dasharray: none; opacity: 0.85; }
@@ -196,3 +229,57 @@ const pathNarrow = ([a, b]: string[]) => {
     .dag__svg--narrow { display: block; }
   }
 </style>
+
+<script>
+  // Play a run over the graph: independent targets start together, each
+  // waits for what it depends on, and an unchanged one is cached. Loops
+  // while on screen; with reduced motion it shows the finished run.
+  type State = "pending" | "running" | "done" | "cached";
+  const STEPS: [number, string, State][] = [
+    [300, "clean", "running"],
+    [300, "install", "running"],
+    [900, "install", "cached"],
+    [900, "check", "running"],
+    [1600, "clean", "done"],
+    [2500, "check", "done"],
+    [2500, "build", "running"],
+    [4000, "build", "done"],
+    [4000, "preview", "running"],
+    [5000, "preview", "done"],
+  ];
+  const LOOP = 8000;
+  const FINAL: Record<string, State> = {
+    clean: "done", install: "cached", check: "done", build: "done", preview: "done",
+  };
+
+  for (const dag of document.querySelectorAll<HTMLElement>(".dag")) {
+    const status = dag.querySelector<HTMLElement>(".dag__status");
+    const setState = (id: string, state: State) =>
+      dag.querySelectorAll<SVGGElement>(`[data-node="${id}"]`)
+        .forEach((g) => g.setAttribute("data-state", state));
+    const report = () => {
+      if (!status) return;
+      const done = dag.querySelectorAll('.dag__svg--wide [data-state="done"], .dag__svg--wide [data-state="cached"]').length;
+      status.textContent = `${done}/5`;
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      Object.entries(FINAL).forEach(([id, st]) => setState(id, st));
+      report();
+      continue;
+    }
+    let timers: number[] = [];
+    const stop = () => { timers.forEach(clearTimeout); timers = []; };
+    const cycle = () => {
+      Object.keys(FINAL).forEach((id) => setState(id, "pending"));
+      report();
+      for (const [at, id, st] of STEPS) {
+        timers.push(window.setTimeout(() => { setState(id, st); report(); }, at));
+      }
+      timers.push(window.setTimeout(cycle, LOOP));
+    };
+    new IntersectionObserver(([e]) => {
+      stop();
+      if (e.isIntersecting) cycle();
+    }, { threshold: 0.3 }).observe(dag);
+  }
+</script>
