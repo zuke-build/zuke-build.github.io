@@ -1,0 +1,401 @@
+---
+import CopyCode from "../../components/CopyCode.astro";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+const toc = [
+  { id: "need", label: "Do you need an App?" },
+  { id: "create", label: "1. Create the App" },
+  { id: "install", label: "2. Install it" },
+  { id: "secrets", label: "3. Store the credentials" },
+  { id: "wire", label: "4. Wire the build" },
+  { id: "result", label: "5. What a PR looks like" },
+  { id: "approve", label: "Approve on a clean review" },
+  { id: "security", label: "Security notes" },
+  { id: "troubleshooting", label: "Troubleshooting" },
+];
+
+const buildSnippet = `import { Build, EnvTasks, parameter, run, target } from "@zuke/core";
+import {
+  aiReviewWorkflow,
+  budget,
+  genericReviewer,
+  securityReviewer,
+} from "@zuke/ai";
+import { GhTasks } from "@zuke/gh";
+
+class CI extends Build {
+  openaiKey = parameter("OpenAI API key for the AI review")
+    .secret()
+    .env("OPENAI_API_KEY");
+
+  // The App's credentials: present on both review jobs, absent locally and on
+  // a fork's run, where the token source falls back to GITHUB_TOKEN.
+  appId = parameter("GitHub App id of acme-bot").env("REVIEW_APP_ID");
+  appKey = parameter("Private key (PEM) of acme-bot").secret().env(
+    "REVIEW_APP_KEY",
+  );
+
+  // Minted once per run and shared by both reviewers. Pinned to this
+  // repository, so a run anywhere else gets the fallback rather than a token
+  // for this repository minted into a build running elsewhere; narrowed to
+  // the three permissions the review uses, whatever else the App holds.
+  botToken = GhTasks.appTokenSource((s) =>
+    s.app(this.appId, this.appKey)
+      .repository("acme/widgets")
+      .permission("pull-requests", "write")
+      .permission("issues", "write")
+      .permission("contents", "write")
+  );
+
+  aiBudget = budget((b) => b.maxTokens(500_000));
+
+  security = securityReviewer((r) =>
+    r.provider("openai").apiKey(this.openaiKey).budget(this.aiBudget)
+      .skipIfKeyMissing()
+      .comment("append").commentToken(this.botToken)
+      .diff((d) => d.base(EnvTasks.get("ZUKE_REVIEW_BASE") ?? "origin/main"))
+      .maxDiffTokens(20_000)
+      .fileContext()
+      .verify()
+      // Threads on each finding's line, and commands under the App's name:
+      // \`@acme-bot review\` and \`@acme-bot accept <id> reason\`.
+      .discussion((d) => d.threads().commands("@acme-bot"))
+  );
+
+  quality = genericReviewer((r) =>
+    r.provider("openai").apiKey(this.openaiKey).budget(this.aiBudget)
+      .skipIfKeyMissing()
+      .comment("append").commentToken(this.botToken)
+      .diff((d) => d.base(EnvTasks.get("ZUKE_REVIEW_BASE") ?? "origin/main"))
+      .maxDiffTokens(20_000)
+      .fileContext()
+      .verify()
+      .discussion((d) => d.threads().commands("@acme-bot"))
+  );
+
+  review = target()
+    .description("AI review of the diff")
+    .validateBefore(this.security, this.quality)
+    .executes(() => {});
+
+  aiReview = aiReviewWorkflow({
+    reviewers: [this.security, this.quality],
+    baseBranch: "main",
+    // Both jobs receive the credentials, so threads answered on a push run
+    // are resolved too. Only for a repository whose pull-request job you
+    // would hand them to: it runs the pull request's own build, so everyone
+    // who can push a branch can read what it holds. A fork's run receives
+    // nothing and is skipped by the job's gate.
+    secrets: [this.appId, this.appKey],
+    // A job holding a key worth stealing blocks egress: what the launcher and
+    // module resolution reach, plus the model provider, which the generator
+    // adds itself.
+    egress: "block",
+    allowedEndpoints: [
+      "nodejs.org:443",
+      "registry.npmjs.org:443",
+      "github.com:443",
+      "api.github.com:443",
+      "codeload.github.com:443",
+      "objects.githubusercontent.com:443",
+      "release-assets.githubusercontent.com:443",
+    ],
+  });
+}
+
+await run(CI);`;
+
+const generateSnippet = `zuke generate-ci
+git add .github/workflows/ai-review.yml`;
+
+const approveSnippet = `security = securityReviewer((r) =>
+  r.provider("claude").apiKey(this.key)
+    .comment()
+    .commentToken(this.botToken)
+    // Approve when the review is clean; request changes while findings are open.
+    .approve((a) => a.requestChanges())
+);`;
+---
+
+<DocsLayout
+  title="Run the AI review as your own GitHub App"
+  description="Post the @zuke/ai review as your own GitHub App: review threads under your bot's name, commands addressed to it, resolved threads, and an approval on a clean review. Create the App, install it, store its key, wire the build."
+  toc={toc}
+>
+  <p class="lead">
+    The <a href="/docs/ai-review">AI review</a> posts as
+    <code>github-actions[bot]</code> by default. This walk-through takes an
+    organisation with no GitHub App to reviews that post as
+    <code>&lt;your-app&gt;[bot]</code>, answer maintainers in review threads,
+    close the threads they settle, and react 👍 when someone comments a command.
+    It assumes you already have an AI reviewer gating a target.
+  </p>
+
+  <h2 id="need">Do you need an App?</h2>
+  <p>
+    Not to review. With <code>.comment()</code> and no token named, the reviewer
+    posts with the workflow's own <code>GITHUB_TOKEN</code>: the summary
+    comment, the line-anchored review threads, the outcome replies, the Commands
+    panel, rebuttals and the <code>accept</code> command all work. For many
+    projects that is enough. An App adds two things:
+  </p>
+  <ul>
+    <li>
+      <strong>Resolved threads.</strong> GitHub allows the mutation that
+      resolves a review thread to repository <em>write</em> access only, and
+      refuses it to the Actions token on the same scope that lets it post the
+      reply. An App token minted with <code>contents: write</code> may resolve,
+      so a finding the reviewer dismisses or marks fixed is closed, not left
+      open for a human to tidy.
+    </li>
+    <li>
+      <strong>A name of its own.</strong> Reviews come from
+      <code>acme-bot[bot]</code>, which is also the mention maintainers address
+      commands to (<code>@acme-bot review</code>,
+      <code>@acme-bot accept …</code>).
+    </li>
+  </ul>
+  <p>
+    The App is <em>yours</em>: an App's identity is its private key, which only
+    its owner holds, so the <code>zuke-build</code> App Zuke's own repository
+    uses cannot be shared. Creating one takes about five minutes.
+  </p>
+
+  <h2 id="create">1. Create the App</h2>
+  <p>
+    Go to your organisation's <strong>Settings → Developer settings → GitHub
+    Apps → New GitHub App</strong> (for a personal account, the same path under
+    your user settings).
+  </p>
+  <table class="dtable">
+    <thead>
+      <tr><th>Field</th><th>Value</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>GitHub App name</td><td>The name the reviews post under and the mention people type, e.g. <code>acme-bot</code>. Unique across all Apps.</td></tr>
+      <tr><td>Homepage URL</td><td>Anything; your repository's URL is fine.</td></tr>
+      <tr><td>Webhook → Active</td><td><strong>Untick.</strong> The review never receives events; it mints a token and calls the API.</td></tr>
+      <tr><td>Repository permissions</td><td><strong>Contents</strong>, <strong>Issues</strong> and <strong>Pull requests</strong>, each Read and write. Metadata is added read-only automatically. Nothing else.</td></tr>
+      <tr><td>Organization / Account permissions</td><td>None.</td></tr>
+      <tr><td>Where can it be installed?</td><td><strong>Only on this account.</strong></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><strong>Pull requests</strong> — the summary comment, the review threads and the replies in them.</li>
+    <li>
+      <strong>Issues</strong> — the 👍 on a command comment and the progress
+      reactions on the description. In GitHub's API a pull request's
+      description and conversation comments are an issue and issue comments.
+    </li>
+    <li>
+      <strong>Contents</strong> — resolving review threads. This is GitHub's
+      rule: the mutation is granted to whoever has write access, which for an
+      installation token is what <code>contents: write</code> means. The token
+      can therefore also push and tag; the build narrows what it mints to these
+      three permissions.
+    </li>
+  </ul>
+  <p>
+    Click <strong>Create GitHub App</strong> and note the <strong>App ID</strong>
+    at the top of the page. Then <strong>Private keys → Generate a private
+    key</strong>: GitHub downloads a <code>.pem</code> file, the only copy there
+    will ever be. It is the second secret below.
+  </p>
+
+  <h2 id="install">2. Install the App on the repository</h2>
+  <p>
+    On the App's settings page open <strong>Install App</strong>, pick your
+    organisation, and choose <strong>Only select repositories</strong> with the
+    repository the review runs on. An App that is created but not installed mints
+    nothing: the token source then falls back to <code>GITHUB_TOKEN</code>, with
+    a warning in the job log naming the failed mint.
+  </p>
+
+  <h2 id="secrets">3. Store the credentials</h2>
+  <p>
+    In the repository, <strong>Settings → Secrets and variables → Actions → New
+    repository secret</strong>, twice:
+  </p>
+  <table class="dtable">
+    <thead>
+      <tr><th>Secret</th><th>Value</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>REVIEW_APP_ID</code></td><td>The App ID from step 1, a number.</td></tr>
+      <tr><td><code>REVIEW_APP_KEY</code></td><td>The <strong>contents</strong> of the <code>.pem</code> file, <code>-----BEGIN</code> and <code>-----END</code> lines included — not its path.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The names are yours to choose; the build reads them off the parameters it
+    declares. Nothing in <strong>Actions → General → Workflow permissions</strong>
+    needs to change: the generated jobs declare the
+    <code>pull-requests: write</code> they need, and the App token carries the
+    rest.
+  </p>
+
+  <h2 id="wire">4. Wire the build</h2>
+  <p>
+    This mirrors Zuke's own <code>build.ts</code>: the credentials as
+    parameters, a token source pinned to the repository and narrowed to what the
+    review does, both reviewers posting with it and taking commands under the
+    App's name, and the workflow handing the credentials to both jobs with
+    egress blocked.
+  </p>
+  <CopyCode code={buildSnippet} lang="ts" />
+  <p>
+    A Deno project lists <code>deno.land:443</code>, <code>dl.deno.land:443</code>
+    and <code>jsr.io:443</code> in place of the two npm hosts.
+  </p>
+  <p>
+    Adapt four things: the App's name in <code>commands(...)</code>, the
+    repository in <code>.repository(...)</code>, the base branch, and the model
+    key. The command job needs no declaring — a reviewer that takes commands is
+    what generates it, with <code>@acme-bot review</code> and
+    <code>@acme-bot accept</code> as its commands and push access as the default
+    for who may start one (<code>command: (c) =&gt; c.role("triage")</code> or
+    <code>.users("alice")</code> on the spec widen that). Then generate the
+    workflow and commit it:
+  </p>
+  <CopyCode code={generateSnippet} lang="sh" />
+
+  <h2 id="result">5. What a pull request looks like now</h2>
+  <p>
+    Open a pull request. The <code>pull_request</code> job runs the review with
+    the App's credentials, so:
+  </p>
+  <ul>
+    <li>each finding arrives as a review thread from <code>acme-bot[bot]</code> on the line it is about, with the summary comment carrying the Commands panel;</li>
+    <li>a maintainer who replies in a thread, or comments <code>@acme-bot accept &lt;id&gt; reason</code>, gets the answer on the next run — a push, or <code>@acme-bot review</code>, which gets a 👍 before it starts;</li>
+    <li>a finding the reviewer dismisses, accepts or marks fixed gets its thread <strong>resolved</strong>, which is the part <code>GITHUB_TOKEN</code> cannot do.</li>
+  </ul>
+  <p>
+    To check the identity took, look at the author of the summary comment: it is
+    <code>acme-bot[bot]</code>. If it is <code>github-actions[bot]</code>, see
+    <a href="#troubleshooting">troubleshooting</a>.
+  </p>
+
+  <h2 id="approve">Approve on a clean review</h2>
+  <p>
+    <code>.approve()</code> lets a clean AI review approve the pull request. It
+    turns the review's verdict into a review <strong>decision</strong>, submitted
+    with the comment token, which is what branch protection reads. It needs
+    <code>.comment()</code>, works on GitHub only for now, and is best-effort: a
+    decision the host refuses is reported in the comment, never a failed review.
+  </p>
+  <CopyCode code={approveSnippet} lang="ts" />
+  <ul>
+    <li>
+      <strong>Clean</strong> means every reviewer reviewed the whole diff of the
+      head and left nothing open: nothing truncated, no changed file left out by
+      the globs, the gate passed. A finding a maintainer <em>accepted</em> is a
+      known issue kept on purpose, so it blocks the approval and a person
+      approves.
+    </li>
+    <li>
+      With <code>.requestChanges()</code>, any open finding requests changes; the
+      next clean run lifts the request and approves. A run decides as a whole: in
+      a panel, every member must be clean.
+    </li>
+    <li>
+      The decision is pinned to the reviewed commit, and approvals of older
+      commits are withdrawn as each run starts. The reviewer approves only when
+      the base branch's <strong>ruleset</strong> has <strong>Dismiss stale pull
+      request approvals when new commits are pushed</strong> on.
+    </li>
+    <li>
+      GitHub refuses both decisions on the author's own pull request, so a pull
+      request the App opened is never approved by it. The approval counts toward
+      required approvals, but not toward <strong>Require review from Code
+      Owners</strong>, because an App cannot be a code owner.
+    </li>
+  </ul>
+  <div class="note">
+    <p>
+      <strong>Weigh this before you turn it on.</strong> With Required approvals
+      at 1, a clean AI review is enough to merge, and anyone who can open a pull
+      request the reviewer runs on can try to talk the model into a clean
+      verdict from inside the diff. For a person in the loop, set Required
+      approvals to 2, or keep 1 and restrict who merges.
+    </p>
+  </div>
+
+  <h2 id="security">Security notes</h2>
+  <ul>
+    <li>
+      <strong>Who can read the key.</strong> <code>secrets</code> on the spec
+      hands the App's credentials to the pull-request job, which executes the pull
+      request's own <code>build.ts</code>. Where not everyone with push access is
+      a maintainer, use <code>command: (c) =&gt; c.secrets(this.appId, this.appKey)</code>
+      instead, so only the comment-started job holds them.
+    </li>
+    <li>
+      <strong>Forks.</strong> A fork's pull request receives no secrets and the
+      pull-request job's gate skips it. The command job covers forks safely
+      because the pull request is fetched as data and never executed.
+    </li>
+    <li>
+      <strong>Narrow and short-lived.</strong> Installation tokens expire after
+      an hour; the source mints one per run with only the three permissions
+      above, and registers it with the Actions log masker.
+    </li>
+    <li>
+      <strong>Egress.</strong> With a key on the job, <code>egress: "block"</code>
+      keeps a compromised dependency from sending it anywhere but the hosts
+      listed.
+    </li>
+    <li>
+      <strong>Rotation.</strong> Generate a new private key on the App's
+      settings page, update <code>REVIEW_APP_KEY</code>, then delete the old key.
+      Nothing in the build changes.
+    </li>
+  </ul>
+
+  <h2 id="troubleshooting">Troubleshooting</h2>
+  <table class="dtable">
+    <thead>
+      <tr><th>Symptom</th><th>Cause and fix</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Reviews post as <code>github-actions[bot]</code></td>
+        <td>The credentials did not reach the job or did not mint. Check the job log for <code>gh: could not mint the app token (…)</code>: a <code>401</code> means the id or key is wrong or the PEM was pasted incompletely; <code>is the app installed on …</code> means step 2 was skipped; <code>pinned to …</code> means <code>.repository(...)</code> names another repository.</td>
+      </tr>
+      <tr>
+        <td>Replies land but threads stay open; notes say <code>Resource not accessible by integration</code></td>
+        <td>The token lacks <code>contents: write</code>: the App was not granted Contents read and write in step 1, or the build's <code>.permission(...)</code> list omits it.</td>
+      </tr>
+      <tr>
+        <td><code>@acme-bot review</code> does nothing</td>
+        <td>The commenter is below the command's role floor (push access by default), the comment does not <em>start</em> with the mention, or the author is a bot account. The gate step's log says which; <code>command: (c) =&gt; c.role(...)</code> or <code>.users(...)</code> widens it.</td>
+      </tr>
+      <tr>
+        <td>No 👍 on the command comment</td>
+        <td>When the command job reviews itself, the App reacts, so Issues read and write may be missing on the App; when it re-runs the pull request's own review, <code>GITHUB_TOKEN</code> reacts, so the re-run did not start. The review still runs.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Back to <a href="/docs/ai-review">AI code review</a>, or see
+    <a href="/docs/self-healing">self-healing builds</a>.
+  </p>
+</DocsLayout>
+
+<style>
+  .dtable {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 22px;
+    font-size: 0.9rem;
+  }
+  .dtable th, .dtable td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .dtable th { color: var(--text); font-weight: 700; }
+  .dtable td { color: var(--text-dim); }
+  .dtable :global(code) { font-size: 0.85em; }
+  /* a name in the first column stays whole: the column grows instead */
+  .dtable td:first-child :global(code) { white-space: nowrap; }
+</style>

@@ -68,6 +68,19 @@ const copyText = copy ??
   .ccode__btn:focus-visible { opacity: 1; }
   .ccode__btn:hover { border-color: var(--term-accent); color: var(--term-ink); }
   .ccode__btn.copied { border-color: var(--term-ok); color: var(--term-ok); opacity: 1; }
+  /* say it in words too: the icon swap alone is easy to miss */
+  .ccode__btn.copied::after,
+  :global(.ccode__linebtn.copied)::after {
+    content: "Copied";
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    font: 600 0.7rem/1 var(--font-mono);
+    color: var(--term-ok);
+    white-space: nowrap;
+    pointer-events: none;
+  }
   .ccode__idone { display: none; }
   .ccode__btn.copied .ccode__icopy { display: none; }
   .ccode__btn.copied .ccode__idone { display: block; }
@@ -114,8 +127,14 @@ const copyText = copy ??
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(text());
+        // the visible "Copied" is CSS; screen readers hear the new name
+        const label = btn.getAttribute("aria-label");
         btn.classList.add("copied");
-        setTimeout(() => btn.classList.remove("copied"), 1600);
+        btn.setAttribute("aria-label", "Copied");
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          if (label !== null) btn.setAttribute("aria-label", label);
+        }, 1600);
       } catch {
         /* clipboard unavailable */
       }

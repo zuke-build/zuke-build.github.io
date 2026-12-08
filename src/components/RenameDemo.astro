@@ -1,0 +1,129 @@
+---
+// Rename a target, side by side: a typed reference follows the rename, a
+// string-keyed one (an npm script) breaks at run time. The markup is the
+// after-rename state, so with no JS or with reduced motion the point is still
+// made; the script rewinds it and plays the rename while it is on screen.
+//
+// The npm error is npm's own wording for a missing script.
+---
+
+<figure class="rn" data-rename>
+  <div class="rn__card">
+    <div class="rn__bar">
+      <span class="rn__file">build.ts</span>
+      <span class="rn__st rn__st--ok" data-ok>✔ compiles</span>
+    </div>
+    <pre class="rn__code"><span class="rn__k" data-decl>check</span> = target().executes(eslint);
+test = target()
+  .dependsOn(this.<span class="rn__k rn__k--ref" data-ref>check</span>);</pre>
+  </div>
+  <div class="rn__card">
+    <div class="rn__bar">
+      <span class="rn__file">package.json</span>
+      <span class="rn__st rn__st--err" data-err>✘ Missing script: "lint"</span>
+    </div>
+    <pre class="rn__code">"<span class="rn__k" data-decl>check</span>": "eslint .",
+"test": "npm run <span class="rn__k rn__k--stale" data-stale>lint</span> &amp;&amp; vitest"</pre>
+  </div>
+  <figcaption class="rn__cap">
+    Rename <code>lint</code> to <code>check</code>: the typed reference follows,
+    the string breaks when it runs.
+  </figcaption>
+</figure>
+
+<style>
+  .rn { margin: 22px 0 0; display: grid; gap: 10px; }
+  .rn__card {
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .rn__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--term-border);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .rn__file { color: var(--term-faint); }
+  .rn__st { transition: opacity 0.25s ease; white-space: nowrap; }
+  .rn__st--ok { color: var(--term-ok); }
+  .rn__st--err { color: #ff6b6b; }
+  .rn__code {
+    margin: 0;
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    /* fits 40 columns in the card, never larger than the body code */
+    font-size: min(0.8rem, calc((100cqi - 24px) / 24));
+    line-height: 1.6;
+    color: var(--term-ink);
+    white-space: pre;
+  }
+  .rn__k { color: var(--term-accent); border-radius: 3px; transition: background 0.3s ease; }
+  .rn__k--stale { color: #ff6b6b; text-decoration: underline wavy #ff6b6b; text-underline-offset: 3px; }
+  .rn__cap { font-size: 0.88rem; color: var(--text-faint); }
+
+  /* played by the script: before the rename nothing is wrong yet */
+  .rn[data-phase="before"] .rn__k--stale { color: var(--term-accent); text-decoration: none; }
+  .rn[data-phase="before"] .rn__st--err { opacity: 0; }
+  .rn[data-phase="typing"] .rn__st { opacity: 0; }
+  .rn[data-phase="typing"] .rn__k--stale { color: var(--term-accent); text-decoration: none; }
+  .rn .rn__k.is-flash { background: color-mix(in oklch, var(--term-accent) 30%, transparent); }
+</style>
+
+<script>
+  // Before → type the new name into each declaration → the typed reference
+  // follows, the string one does not. Plays only while visible; reduced
+  // motion keeps the static after-state.
+  const OLD = "lint";
+  const NEW = "check";
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-rename]")) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+    const decls = Array.from(fig.querySelectorAll<HTMLElement>("[data-decl]"));
+    const ref = fig.querySelector<HTMLElement>("[data-ref]");
+    const stale = fig.querySelector<HTMLElement>("[data-stale]");
+    if (!ref || !stale) continue;
+    let visible = false;
+    let running = false;
+
+    const set = (els: HTMLElement[], text: string) => els.forEach((e) => (e.textContent = text));
+    const reset = () => {
+      set([...decls, ref], OLD);
+      stale.textContent = OLD;
+      fig.dataset.phase = "before";
+    };
+    const play = async () => {
+      if (running) return;
+      running = true;
+      while (visible) {
+        reset();
+        await wait(1800);
+        fig.dataset.phase = "typing";
+        for (let n = OLD.length; n >= 0; n--) { set(decls, OLD.slice(0, n)); await wait(70); }
+        for (let n = 1; n <= NEW.length; n++) { set(decls, NEW.slice(0, n)); await wait(90); }
+        await wait(250);
+        ref.textContent = NEW;
+        ref.classList.add("is-flash");
+        fig.dataset.phase = "after";
+        await wait(600);
+        ref.classList.remove("is-flash");
+        await wait(3600);
+      }
+      // leave it on the after-state, the one that makes the point
+      delete fig.dataset.phase;
+      set([...decls, ref], NEW);
+      running = false;
+    };
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) play();
+    }, { threshold: 0.4 }).observe(fig);
+  }
+</script>

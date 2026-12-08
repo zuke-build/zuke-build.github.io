@@ -1,8 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
 import DagDiagram from "../components/DagDiagram.astro";
+import RenameDemo from "../components/RenameDemo.astro";
 import CopyBlock from "../components/CopyBlock.astro";
 import CopyCode from "../components/CopyCode.astro";
+import { Code } from "astro:components";
 import { toolGroups, corePackages, packageCount } from "../data/tools.ts";
 import { adopters } from "../data/users.ts";
 
@@ -568,6 +570,99 @@ const canaryPlatforms = [
 ];
 
 // Supporting enterprise features shown as a compact pair below the band.
+// Badges, with the same images and links as the Zuke README. Distribution
+// badges sit under the hero; the trust badges back the security section.
+const distBadges = [
+  { alt: "npm", href: "https://www.npmjs.com/package/@zuke-build/core", src: "https://img.shields.io/npm/v/@zuke-build/core?label=npm&logo=npm" },
+  { alt: "JSR", href: "https://jsr.io/@zuke/core", src: "https://jsr.io/badges/@zuke/core" },
+  { alt: "JSR score", href: "https://jsr.io/@zuke/core", src: "https://jsr.io/badges/@zuke/core/score" },
+  { alt: "PyPI", href: "https://pypi.org/project/zuke/", src: "https://img.shields.io/pypi/v/zuke?label=PyPI&logo=pypi&logoColor=white" },
+  { alt: "License: MIT", href: "https://github.com/zuke-build/zuke/blob/master/LICENSE", src: "https://img.shields.io/badge/license-MIT-yellow.svg" },
+];
+const trustBadges = [
+  { alt: "OpenSSF Scorecard", href: "https://scorecard.dev/viewer/?uri=github.com/zuke-build/zuke", src: "https://api.scorecard.dev/projects/github.com/zuke-build/zuke/badge" },
+  { alt: "OpenSSF Best Practices", href: "https://www.bestpractices.dev/projects/14036", src: "https://www.bestpractices.dev/projects/14036/badge" },
+  { alt: "CI", href: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml", src: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml/badge.svg" },
+  { alt: "Coverage", href: "https://codecov.io/gh/zuke-build/zuke", src: "https://codecov.io/gh/zuke-build/zuke/branch/master/graph/badge.svg" },
+];
+
+// "Bring what you have": what `zuke import` writes from each source, trimmed
+// to the target itself. The shapes follow packages/cli's import generators
+// and their tests (typed wrapper + .args, && chain → dependsOn, a `>`
+// redirect → .stdoutToFile, a pyproject task → async def + ctx.sh).
+const migrations = [
+  {
+    from: "package.json",
+    to: "build.ts",
+    fromLang: "json",
+    toLang: "ts",
+    before: `"scripts": {
+  "lint": "eslint . --max-warnings 0",
+  "test": "npm run lint && vitest run"
+}`,
+    after: `lint = target().executes(() =>
+  EslintTasks.lint((s) =>
+    s.args(".", "--max-warnings", "0")
+  )
+);
+
+test = target()
+  .dependsOn(this.lint)
+  .executes(() => VitestTasks.run());`,
+  },
+  {
+    from: "Makefile",
+    to: "build.ts",
+    fromLang: "makefile",
+    toLang: "ts",
+    before: `man: clean
+	marked-man man.md > man.1`,
+    after: `man = target()
+  .dependsOn(this.clean)
+  .executes(() =>
+    CmdTasks.exec("marked-man", (s) =>
+      s.args("man.md")
+        .stdoutToFile("man.1")
+    )
+  );`,
+  },
+  {
+    from: "pyproject.toml",
+    to: "build.py",
+    fromLang: "toml",
+    toLang: "python",
+    before: `[tool.poe.tasks]
+lint = "ruff check ."`,
+    after: `async def _lint(ctx: Context) -> None:
+    await ctx.sh("ruff", "check", ".")
+
+class App(Build):
+    lint = (
+        target()
+        .description("imported: lint")
+        .executes(_lint)
+    )`,
+  },
+] as const;
+
+// The section rail: a dot per section on wide screens, the current one lit.
+const railSections = [
+  { id: "features", label: "Why Zuke" },
+  { id: "resolution", label: "The graph" },
+  { id: "engine", label: "Engine" },
+  { id: "ci", label: "CI/CD" },
+  { id: "dx", label: "Developer experience" },
+  { id: "caching", label: "Caching" },
+  { id: "ai-review", label: "AI review" },
+  { id: "self-healing", label: "Self-healing" },
+  { id: "agents", label: "Agents" },
+  { id: "cd", label: "Delivery" },
+  { id: "canary", label: "Canary releases" },
+  { id: "security", label: "Security" },
+  { id: "tools", label: "Packages" },
+  { id: "migrate", label: "Bring what you have" },
+];
+
 const cdMore = [
   {
     icon: "clock",
@@ -581,8 +676,15 @@ const cdMore = [
     body: "Traces and metrics over OTLP — a span per target.",
     href: "/docs/observability",
   },
+  {
+    icon: "store",
+    title: "Your own state store",
+    body: "Serve three small HTTP resources — runs, locks, the build catalog — and suspended runs live there.",
+    href: "/docs/state",
+  },
 ];
 const cdMoreIcons: Record<string, string> = {
+  store: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>',
   clock: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`,
   signal: `<path d="M4 20V10M10 20V4M16 20v-6M22 20V8"/>`,
 };
@@ -715,9 +817,55 @@ build    <span class="t-ok">Succeeded</span>      2.2s
       <span class="dotsep">•</span>
       <span>The <b>Z</b> stands for Zero YAML</span>
     </div>
+    <ul class="container badges" aria-label="Releases and license">
+      {distBadges.map((b) => (
+        <li><a href={b.href} target="_blank" rel="noopener noreferrer"><img src={b.src} alt={b.alt} height="20" loading="lazy" decoding="async" /></a></li>
+      ))}
+    </ul>
+    <div class="container users">
+      <span class="users__label">Used in production by</span>
+      <ul class="users__list">
+        {adopters.map((a) => (
+          <li>
+            <a class="user__link" href={a.href} target="_blank" rel="noopener noreferrer">
+              <svg class="user__mark" viewBox={a.viewBox} fill="currentColor" role="img" aria-label={a.name} set:html={a.svg} />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a class="users__cta" href="https://github.com/zuke-build/zuke/issues">Using Zuke? Tell us →</a>
+    </div>
   </section>
 
   <script>
+    // Section tabs ([data-tabs]): click or arrow keys select a panel. Without
+    // JS the first panel shows and the rest stay hidden.
+    document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((group) => {
+      const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const select = (i: number, focus = false) => {
+        tabs.forEach((t, j) => {
+          const on = i === j;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", String(on));
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute("aria-controls") ?? "")?.toggleAttribute("hidden", !on);
+        });
+        if (focus) tabs[i].focus();
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => select(i));
+        tab.addEventListener("keydown", (e) => {
+          const last = tabs.length - 1;
+          const next = e.key === "ArrowRight" ? (i === last ? 0 : i + 1)
+            : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
+            : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+          if (next < 0) return;
+          e.preventDefault();
+          select(next, true);
+        });
+      });
+    });
+
     // Hero terminal tabs: source ⇄ run. Progressive enhancement — with no JS
     // the first pane (source) shows and the run pane stays hidden.
     const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".hero__tab"));
@@ -742,36 +890,39 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     });
   </script>
 
-  <!-- ░░ WHO'S USING ZUKE ░░ -->
-  <section class="section sec-users" id="users">
-    <div class="container">
-      <header class="sec-head">
-        <span class="eyebrow">Who&rsquo;s using Zuke</span>
-        <h2>Shipping production deployments.</h2>
-      </header>
-      <ul class="users" data-reveal>
-        {adopters.map((a) => (
-          <li class="user panel">
-            <a class="user__link" href={a.href} target="_blank" rel="noopener noreferrer">
-              <svg
-                class="user__mark"
-                viewBox={a.viewBox}
-                fill="currentColor"
-                role="img"
-                aria-label={a.name}
-                set:html={a.svg}
-              />
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p class="users__cta">
-        Using Zuke at your company?{" "}
-        <a href="https://github.com/zuke-build/zuke/issues">Tell us</a> and
-        we&rsquo;ll add you here.
-      </p>
-    </div>
-  </section>
+  <!-- ░░ SECTION RAIL (wide screens) ░░ -->
+  <nav class="rail" aria-label="Sections on this page">
+    <ul>
+      {railSections.map((r) => (
+        <li><a href={`#${r.id}`} data-rail={r.id}><span class="rail__dot" aria-hidden="true"></span><span class="rail__label">{r.label}</span></a></li>
+      ))}
+    </ul>
+  </nav>
+
+  <script>
+    // Section rail: light the dot of the section in the middle of the
+    // viewport, and show the rail only once the hero is out of view.
+    const rail = document.querySelector<HTMLElement>(".rail");
+    const links = new Map(
+      Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-rail]"))
+        .map((a) => [a.dataset.rail ?? "", a]),
+    );
+    const hero = document.querySelector(".hero");
+    if (rail && hero && "IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => rail.classList.toggle("is-on", !e.isIntersecting))
+        .observe(hero);
+      const spy = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          links.forEach((a, id) => a.toggleAttribute("aria-current", id === e.target.id));
+        }
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      links.forEach((_, id) => {
+        const el = document.getElementById(id);
+        if (el) spy.observe(el);
+      });
+    }
+  </script>
 
   <!-- ░░ FEATURES ░░ -->
   <section class="section" id="features">
@@ -812,11 +963,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <p class="lead">
           List what each target <code>dependsOn</code>. Zuke runs it all in order, once.
         </p>
-        <ul class="ticks">
-          <li>References are real values — <code>this.build</code>, never a string.</li>
-          <li><a href="/docs/caching">Unchanged targets are skipped</a> automatically.</li>
-          <li><code>zuke graph --output=html</code> draws the graph you can click through.</li>
-        </ul>
+        <RenameDemo />
         <p class="dag-note">
           ↓ The graph that builds this website. See
           <a href="/examples#graph">Zuke's own build graph</a> rendered to HTML.
@@ -851,7 +998,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         </div>
       </div>
       <div data-reveal>
-        <span class="eyebrow">Engine &amp; workers <span class="tag-new">New</span></span>
+        <span class="eyebrow">Engine &amp; workers</span>
         <h2>One engine.<br />Any language.</h2>
         <p class="lead">
           The engine does the hard parts once. Your build file is a thin
@@ -882,8 +1029,8 @@ build    <span class="t-ok">Succeeded</span>      2.2s
       </header>
     </div>
 
-    <div class="container ci-grid">
-      <div class="codecard panel" data-reveal>
+    <div class="container ci-grid" data-ci-typing>
+      <div class="codecard panel" data-reveal data-ci-src>
         <div class="codecard__bar">
           <span class="codecard__dot"></span>
           <span class="codecard__dot"></span>
@@ -896,7 +1043,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="ci-arrow__cmd">./zuke generate-ci</span>
         <span class="ci-arrow__glyph">→</span>
       </div>
-      <div class="codecard panel" data-reveal>
+      <div class="codecard panel" data-reveal data-ci-out>
         <div class="codecard__bar">
           <span class="codecard__dot"></span>
           <span class="codecard__dot"></span>
@@ -938,30 +1085,41 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     </div>
   </section>
 
-  <!-- ░░ OUTPUT ░░ -->
-  <section class="section sec-out" id="output">
-    <div class="container out-grid">
-      <div data-reveal>
-        <span class="eyebrow">Readable output</span>
-        <h2>A build log you can actually scan.</h2>
-        <p class="lead">
-          Each target gets a banner and a pass/fail line; the run ends with a
-          <strong>Build Summary</strong>.
-        </p>
-        <ul class="ticks">
-          <li>Failures print their error inline.</li>
-          <li>GitHub Actions gets groups, annotations and a job summary.</li>
-        </ul>
-      </div>
-      <div data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__name">zuke build</span>
-          </div>
-<pre class="term"><span class="t-cmd">$ ./zuke build</span>
+  <!-- ░░ DEVELOPER EXPERIENCE ░░ -->
+  <section class="section sec-out" id="dx">
+    <div class="container">
+      <header class="sec-head">
+        <span class="eyebrow">Developer experience</span>
+        <h2>A log you can scan. Processes you can trust.</h2>
+      </header>
+      <div class="tabs" data-tabs data-reveal>
+        <div class="tabs__list" role="tablist" aria-label="Developer experience">
+          <button class="tabs__tab is-active" type="button" role="tab" id="dx-output-tab" aria-controls="dx-output" aria-selected="true">Build output</button>
+          <button class="tabs__tab" type="button" role="tab" id="dx-console-tab" aria-controls="dx-console" aria-selected="false" tabindex="-1">Your own output</button>
+          <button class="tabs__tab" type="button" role="tab" id="dx-shell-tab" aria-controls="dx-shell" aria-selected="false" tabindex="-1">The $ shell</button>
+        </div>
+        <div class="tabs__panel" id="dx-output" role="tabpanel" aria-labelledby="dx-output-tab" tabindex="0">
+              <div class="out-grid">
+                <div>
+                  <h3>A build log you can actually scan.</h3>
+                  <p class="lead">
+                    Each target gets a banner and a pass/fail line; the run ends with a
+                    <strong>Build Summary</strong>.
+                  </p>
+                  <ul class="ticks">
+                    <li>Failures print their error inline.</li>
+                    <li>GitHub Actions gets groups, annotations and a job summary.</li>
+                  </ul>
+                </div>
+                <div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__name">zuke build</span>
+                    </div>
+          <pre class="term"><span class="t-cmd">$ ./zuke build</span>
 
 <span class="t-banner">══════════════════════════════</span>
 <span class="t-name">build</span>
@@ -981,35 +1139,38 @@ build    <span class="t-ok">Succeeded</span>      2.2s
 <span class="t-total">Total                  17.8s</span>
 
 <span class="t-pass">✔ Build succeeded — 4/4 targets in 17.8s</span></pre>
-        </div>
-      </div>
-    </div>
+                  </div>
+                </div>
+              </div>
 
-    <div class="container out-compose" data-reveal>
-      <div class="out-compose__intro">
-        <h3>Compose the same output in your own targets</h3>
-        <p>
-          The same primitives are yours to use. <a href="/docs/console">Console guide →</a>
-        </p>
-      </div>
-      <div class="out-compose__demo">
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__name">build.ts</span>
-          </div>
-          <CopyCode code={consoleSnippet} lang="ts" />
+    
         </div>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__name">output</span>
-          </div>
-<pre class="term"><span class="t-rule">──────────────</span> <span class="t-title">Release</span> <span class="t-rule">──────────────</span>
+        <div class="tabs__panel" id="dx-console" role="tabpanel" aria-labelledby="dx-console-tab" tabindex="0" hidden>
+          <div class="out-compose">
+                <div class="out-compose__intro">
+                  <h3>Compose the same output in your own targets</h3>
+                  <p>
+                    The same primitives are yours to use. <a href="/docs/console">Console guide →</a>
+                  </p>
+                </div>
+                <div class="out-compose__demo">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__name">build.ts</span>
+                    </div>
+                    <CopyCode code={consoleSnippet} lang="ts" />
+                  </div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__name">output</span>
+                    </div>
+          <pre class="term"><span class="t-rule">──────────────</span> <span class="t-title">Release</span> <span class="t-rule">──────────────</span>
 <span class="t-info">ℹ</span> pushing <span class="t-name">core@1.2.0</span>
 <span class="t-ok">✔</span> published 4 packages
 <span class="t-warn">⚠</span> coverage <span class="t-warn">94.2%</span> — below gate
@@ -1021,31 +1182,33 @@ build    <span class="t-ok">Succeeded</span>      2.2s
 <span class="t-rule">─────────────────</span>
 @zuke/core   18 kB
 @zuke/cli    12 kB</pre>
+                  </div>
+                </div>
+              </div>
+  
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ░░ SHELL ░░ -->
-  <section class="section" id="shell">
-    <div class="container shell-grid">
-      <div class="codecard panel" data-reveal>
-        <div class="codecard__bar">
-          <span class="codecard__dot"></span>
-          <span class="codecard__dot"></span>
-          <span class="codecard__dot"></span>
-          <span class="codecard__name">shell.ts</span>
+        <div class="tabs__panel" id="dx-shell" role="tabpanel" aria-labelledby="dx-shell-tab" tabindex="0" hidden>
+              <div class="shell-grid">
+                <div class="codecard panel">
+                  <div class="codecard__bar">
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__name">shell.ts</span>
+                  </div>
+                  <CopyCode code={shellSnippet} lang="ts" />
+                </div>
+                <div>
+                  <h3>Run processes without the footguns.</h3>
+                  <p class="lead">
+                    Every interpolation in <code>$</code> becomes its own argument — no
+                    shell, so nothing to inject into.
+                  </p>
+                  <a class="btn btn-ghost" href="/docs/library#shell">Read the shell guide →</a>
+                </div>
+              </div>
+  
         </div>
-        <CopyCode code={shellSnippet} lang="ts" />
-      </div>
-      <div data-reveal>
-        <span class="eyebrow">The $ shell</span>
-        <h2>Run processes without the footguns.</h2>
-        <p class="lead">
-          Every interpolation in <code>$</code> becomes its own argument — no
-          shell, so nothing to inject into.
-        </p>
-        <a class="btn btn-ghost" href="/docs/library#shell">Read the shell guide →</a>
       </div>
     </div>
   </section>
@@ -1054,7 +1217,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
   <section class="section sec-cache" id="caching">
     <div class="container cache-grid">
       <div data-reveal>
-        <span class="eyebrow">Caching &amp; distributed builds <span class="tag-new">New</span></span>
+        <span class="eyebrow">Caching &amp; distributed builds</span>
         <h2>Build it once. <span class="gradient-text">Reuse it everywhere.</span></h2>
         <p class="lead">
           Unchanged targets are skipped. A <strong>remote cache</strong> shares
@@ -1128,7 +1291,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
   <section class="section sec-review" id="ai-review">
     <div class="container review-grid">
       <div data-reveal>
-        <span class="eyebrow">AI code review <span class="tag-new">New</span></span>
+        <span class="eyebrow">AI code review</span>
         <h2>A reviewer that <span class="gradient-text">argues its case</span>.</h2>
         <p class="lead">
           An AI reviewer scores the diff and <strong>breaks the build</strong>
@@ -1220,7 +1383,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
   <section class="section sec-heal" id="self-healing">
     <div class="container heal-grid">
       <div data-reveal>
-        <span class="eyebrow">Self-healing builds <span class="tag-new">New</span></span>
+        <span class="eyebrow">Self-healing builds</span>
         <h2>When a build breaks, <span class="gradient-text">Zuke fixes it</span>.</h2>
         <p class="lead">
           When a target fails, <code>@zuke/ai</code> diagnoses it and proposes a
@@ -1329,115 +1492,126 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     </div>
   </section>
 
-  <!-- ░░ MCP ░░ -->
-  <section class="section sec-mcp" id="mcp">
-    <div class="container mcp-grid">
-      <div data-reveal>
-        <span class="eyebrow">MCP server <span class="tag-new">New</span></span>
+  <!-- ░░ AGENTS: MCP + SKILLS ░░ -->
+  <section class="section sec-mcp" id="agents">
+    <div class="container">
+      <header class="sec-head">
+        <span class="eyebrow">Agents</span>
         <h2>Hand your build to an <span class="gradient-text">agent</span>.</h2>
-        <p class="lead">
-          <code>zuke mcp</code> gives an AI client your build as
-          <strong>typed tools</strong>. Read-only until you pass
-          <code>--allow-run</code>.
-        </p>
-        <ul class="ticks">
-          <li><strong>Read tools</strong> — list targets, describe the build, show the graph.</li>
-          <li><strong>Run tools</strong> — one per target, typed from its parameters.</li>
-          <li><strong>Roles and redaction</strong> — secrets never reach the agent.</li>
-        </ul>
-        <div class="providers">
-          <span class="providers__label">Works with</span>
-          <span class="providers__chips">
-            {mcpClients.map((c) => (
-              <span class="provider" style={`--c:${c.color}`}>
-                <span class="host-dot"></span>{c.name}
-              </span>
-            ))}
-          </span>
+      </header>
+      <div class="tabs" data-tabs data-reveal>
+        <div class="tabs__list" role="tablist" aria-label="Agent features">
+          <button class="tabs__tab is-active" type="button" role="tab" id="ag-mcp-tab" aria-controls="ag-mcp" aria-selected="true">MCP server</button>
+          <button class="tabs__tab" type="button" role="tab" id="ag-skills-tab" aria-controls="ag-skills" aria-selected="false" tabindex="-1">Agent skills</button>
         </div>
-        <a class="btn btn-ghost" href="/docs/mcp">Read the MCP guide →</a>
-      </div>
+        <div class="tabs__panel" id="ag-mcp" role="tabpanel" aria-labelledby="ag-mcp-tab" tabindex="0">
+              <div class="mcp-grid">
+                <div>
+                  <p class="lead">
+                    <code>zuke mcp</code> gives an AI client your build as
+                    <strong>typed tools</strong>. Read-only until you pass
+                    <code>--allow-run</code>.
+                  </p>
+                  <ul class="ticks">
+                    <li><strong>Read tools</strong> — list targets, describe the build, show the graph.</li>
+                    <li><strong>Run tools</strong> — one per target, typed from its parameters.</li>
+                    <li><strong>Roles and redaction</strong> — secrets never reach the agent.</li>
+                  </ul>
+                  <div class="providers">
+                    <span class="providers__label">Works with</span>
+                    <span class="providers__chips">
+                      {mcpClients.map((c) => (
+                        <span class="provider" style={`--c:${c.color}`}>
+                          <span class="host-dot"></span>{c.name}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                  <a class="btn btn-ghost" href="/docs/mcp">Read the MCP guide →</a>
+                </div>
 
-      <div class="mcp-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__name">shell</span>
-          </div>
-          <CopyCode code={mcpSnippet} lang="bash" multi />
-        </div>
+                <div class="mcp-visual">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__name">shell</span>
+                    </div>
+                    <CopyCode code={mcpSnippet} lang="bash" multi />
+                  </div>
 
-        <!-- the tools an MCP client sees over the build -->
-        <div class="mcp panel">
-          <div class="mcp__bar">
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="codecard__dot"></span>
-            <span class="mcp__barname">zuke · mcp — tools</span>
-          </div>
-          <ul class="mcp__tools">
-            <li class="mcp__tool">
-              <span class="mcp__name">list_targets</span>
-              <span class="mcp__desc">targets, descriptions &amp; deps</span>
-              <span class="mcp__tag mcp__tag--read">read</span>
-            </li>
-            <li class="mcp__tool">
-              <span class="mcp__name">describe_build</span>
-              <span class="mcp__desc">the full build surface</span>
-              <span class="mcp__tag mcp__tag--read">read</span>
-            </li>
-            <li class="mcp__tool">
-              <span class="mcp__name">graph</span>
-              <span class="mcp__desc">target → deps</span>
-              <span class="mcp__tag mcp__tag--read">read</span>
-            </li>
-            <li class="mcp__tool mcp__tool--run">
-              <span class="mcp__name">run:test</span>
-              <span class="mcp__desc">executes the target · <code>--allow-run</code></span>
-              <span class="mcp__tag mcp__tag--run">⚡ run</span>
-            </li>
-          </ul>
-          <div class="mcp__call">
-            <span class="mcp__calllabel">tools/call</span>
-            <code>&#123; "name": "run:test", "arguments": &#123; "environment": "dev" &#125; &#125;</code>
-          </div>
+                  <!-- the tools an MCP client sees over the build -->
+                  <div class="mcp panel">
+                    <div class="mcp__bar">
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="codecard__dot"></span>
+                      <span class="mcp__barname">zuke · mcp — tools</span>
+                    </div>
+                    <ul class="mcp__tools">
+                      <li class="mcp__tool">
+                        <span class="mcp__name">list_targets</span>
+                        <span class="mcp__desc">targets, descriptions &amp; deps</span>
+                        <span class="mcp__tag mcp__tag--read">read</span>
+                      </li>
+                      <li class="mcp__tool">
+                        <span class="mcp__name">describe_build</span>
+                        <span class="mcp__desc">the full build surface</span>
+                        <span class="mcp__tag mcp__tag--read">read</span>
+                      </li>
+                      <li class="mcp__tool">
+                        <span class="mcp__name">graph</span>
+                        <span class="mcp__desc">target → deps</span>
+                        <span class="mcp__tag mcp__tag--read">read</span>
+                      </li>
+                      <li class="mcp__tool mcp__tool--run">
+                        <span class="mcp__name">run:test</span>
+                        <span class="mcp__desc">executes the target · <code>--allow-run</code></span>
+                        <span class="mcp__tag mcp__tag--run">⚡ run</span>
+                      </li>
+                    </ul>
+                    <div class="mcp__call">
+                      <span class="mcp__calllabel">tools/call</span>
+                      <code>&#123; "name": "run:test", "arguments": &#123; "environment": "dev" &#125; &#125;</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
+  
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ░░ AGENT SKILLS ░░ -->
-  <section class="section" id="agent-skills">
-    <div class="container shell-grid">
-      <div class="codecard panel" data-reveal>
-        <div class="codecard__bar">
-          <span class="codecard__dot"></span>
-          <span class="codecard__dot"></span>
-          <span class="codecard__dot"></span>
-          <span class="codecard__name">install the skills</span>
+        <div class="tabs__panel" id="ag-skills" role="tabpanel" aria-labelledby="ag-skills-tab" tabindex="0" hidden>
+              <div class="shell-grid">
+                <div class="codecard panel">
+                  <div class="codecard__bar">
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__dot"></span>
+                    <span class="codecard__name">install the skills</span>
+                  </div>
+                  <CopyCode code={skillsSnippet} lang="bash" multi />
+                </div>
+                <div>
+                  <h3>Skills your agent installs from a <span class="gradient-text">marketplace</span>.</h3>
+                  <p class="lead">
+                    Two skills teach your agent to set up Zuke and write builds with the
+                    typed API, instead of guessing.
+                  </p>
+                  <div class="providers">
+                    <span class="providers__label">Installs into</span>
+                    <span class="providers__chips">
+                      {skillHarnesses.map((h) => (
+                        <span class="provider" style={`--c:${h.color}`}>
+                          <span class="host-dot"></span>{h.name}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                  <a class="btn btn-ghost" href="/docs/agent-skills">Read the agent-skills guide →</a>
+                </div>
+              </div>
+  
         </div>
-        <CopyCode code={skillsSnippet} lang="bash" multi />
-      </div>
-      <div data-reveal>
-        <span class="eyebrow">Agent skills <span class="tag-new">New</span></span>
-        <h2>Skills your agent installs from a <span class="gradient-text">marketplace</span>.</h2>
-        <p class="lead">
-          Two skills teach your agent to set up Zuke and write builds with the
-          typed API, instead of guessing.
-        </p>
-        <div class="providers">
-          <span class="providers__label">Installs into</span>
-          <span class="providers__chips">
-            {skillHarnesses.map((h) => (
-              <span class="provider" style={`--c:${h.color}`}>
-                <span class="host-dot"></span>{h.name}
-              </span>
-            ))}
-          </span>
-        </div>
-        <a class="btn btn-ghost" href="/docs/agent-skills">Read the agent-skills guide →</a>
       </div>
     </div>
   </section>
@@ -1455,35 +1629,42 @@ build    <span class="t-ok">Succeeded</span>      2.2s
       </header>
     </div>
 
-    <!-- 1 · Durable & resumable -->
-    <div class="container cd-grid">
-      <div data-reveal>
-        <span class="eyebrow">Durable &amp; resumable</span>
-        <h3>Pipelines that outlive the process.</h3>
-        <p class="lead">
-          Deploy, then <strong>wait days</strong> for approval. The process exits;
-          <code>zuke resume</code> picks up exactly once.
-        </p>
-        <ul class="ticks">
-          <li><code>.waitsFor(externalSignal(…))</code> to wait, <code>zuke resume</code> to go on.</li>
-          <li>Safe to resume from a retrying cron.</li>
-        </ul>
-        <a class="btn btn-ghost" href="/docs/orchestration">Read the orchestration guide →</a>
-      </div>
-      <div class="cd-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">build.ts</span>
-          </div>
-          <CopyCode code={resumeSnippet} lang="ts" />
+    <div class="container">
+      <div class="tabs" data-tabs data-reveal>
+        <div class="tabs__list" role="tablist" aria-label="Continuous delivery features">
+          <button class="tabs__tab is-active" type="button" role="tab" id="cd-resume-tab" aria-controls="cd-resume" aria-selected="true">Durable &amp; resumable</button>
+          <button class="tabs__tab" type="button" role="tab" id="cd-locks-tab" aria-controls="cd-locks" aria-selected="false" tabindex="-1">Locks &amp; rollback</button>
+          <button class="tabs__tab" type="button" role="tab" id="cd-fanout-tab" aria-controls="cd-fanout" aria-selected="false" tabindex="-1">Fan-out</button>
+          <button class="tabs__tab" type="button" role="tab" id="cd-agents-tab" aria-controls="cd-agents" aria-selected="false" tabindex="-1">Governed agents</button>
         </div>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">deploy → wait → promote</span>
-          </div>
-<pre class="term"><span class="t-cmd">$ ./zuke promoteToProd --repo api</span>
+        <div class="tabs__panel" id="cd-resume" role="tabpanel" aria-labelledby="cd-resume-tab" tabindex="0">
+              <div class="cd-grid">
+                <div>
+                  <h3>Pipelines that outlive the process.</h3>
+                  <p class="lead">
+                    Deploy, then <strong>wait days</strong> for approval. The process exits;
+                    <code>zuke resume</code> picks up exactly once.
+                  </p>
+                  <ul class="ticks">
+                    <li><code>.waitsFor(externalSignal(…))</code> to wait, <code>zuke resume</code> to go on.</li>
+                    <li>Safe to resume from a retrying cron.</li>
+                  </ul>
+                  <a class="btn btn-ghost" href="/docs/orchestration">Read the orchestration guide →</a>
+                </div>
+                <div class="cd-visual">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">build.ts</span>
+                    </div>
+                    <CopyCode code={resumeSnippet} lang="ts" />
+                  </div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">deploy → wait → promote</span>
+                    </div>
+          <pre class="term"><span class="t-cmd">$ ./zuke promoteToProd --repo api</span>
 <span class="t-ok">✔</span> deployToSit   <span class="t-dim">succeeded</span>
 <span class="t-warn">⏸</span> awaitTesting  <span class="t-warn">waiting</span> <span class="t-dim">— testing-approved</span>
 <span class="t-dim">  run</span> <span class="t-name">6f1c9a</span> <span class="t-dim">suspended · exit 0</span>
@@ -1491,26 +1672,26 @@ build    <span class="t-ok">Succeeded</span>      2.2s
 <span class="t-cmd">$ zuke resume 6f1c9a \
     --signal testing-approved</span>
 <span class="t-ok">✔</span> promoteToProd <span class="t-dim">succeeded — shipped to prod</span></pre>
+                  </div>
+                </div>
+              </div>
         </div>
-      </div>
-    </div>
-
-    <!-- 2 · Locks + cancellation -->
-    <div class="container cd-grid cd-grid--rev">
-      <div class="cd-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">build.ts</span>
-          </div>
-          <CopyCode code={lockSnippet} lang="ts" />
-        </div>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">conflict &amp; rollback</span>
-          </div>
-<pre class="term"><span class="t-cmd">$ ./zuke promoteToProd --repo api</span>
+        <div class="tabs__panel" id="cd-locks" role="tabpanel" aria-labelledby="cd-locks-tab" tabindex="0" hidden>
+              <div class="cd-grid cd-grid--rev">
+                <div class="cd-visual">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">build.ts</span>
+                    </div>
+                    <CopyCode code={lockSnippet} lang="ts" />
+                  </div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">conflict &amp; rollback</span>
+                    </div>
+          <pre class="term"><span class="t-cmd">$ ./zuke promoteToProd --repo api</span>
 <span class="t-err">✘</span> promoteToProd <span class="t-err">lock conflict</span>
 <span class="t-dim">  held by</span> <span class="t-name">alice</span><span class="t-dim">, run 6f1c9a since 09:14</span>
 <span class="t-dim">  wait, or: zuke cancel 6f1c9a</span>
@@ -1518,98 +1699,98 @@ build    <span class="t-ok">Succeeded</span>      2.2s
 <span class="t-cmd">$ zuke cancel 6f1c9a</span>
 <span class="t-info">↩</span> rollback <span class="t-dim">compensated — sit-7 torn down</span>
 <span class="t-ok">✔</span> run cancelled <span class="t-dim">· lock released</span></pre>
+                  </div>
+                </div>
+                <div>
+                  <h3>Serialize deploys. Undo cleanly.</h3>
+                  <p class="lead">
+                    <code>.lock()</code> allows one deploy at a time. <code>.onCancel()</code>
+                    undoes finished steps in <strong>reverse order</strong>.
+                  </p>
+                  <ul class="ticks">
+                    <li>A crashed holder's lock expires on its own.</li>
+                    <li>Locks always release — on success, failure or cancel.</li>
+                  </ul>
+                  <a class="btn btn-ghost" href="/docs/locks">Read the locks guide →</a>
+                </div>
+              </div>
         </div>
-      </div>
-      <div data-reveal>
-        <span class="eyebrow">Safe by construction</span>
-        <h3>Serialize deploys. Undo cleanly.</h3>
-        <p class="lead">
-          <code>.lock()</code> allows one deploy at a time. <code>.onCancel()</code>
-          undoes finished steps in <strong>reverse order</strong>.
-        </p>
-        <ul class="ticks">
-          <li>A crashed holder's lock expires on its own.</li>
-          <li>Locks always release — on success, failure or cancel.</li>
-        </ul>
-        <a class="btn btn-ghost" href="/docs/locks">Read the locks guide →</a>
-      </div>
-    </div>
-
-    <!-- 3 · Fan-out -->
-    <div class="container cd-grid">
-      <div data-reveal>
-        <span class="eyebrow">Fan-out</span>
-        <h3>One list. N deploys. Honest per-item status.</h3>
-        <p class="lead">
-          <code>.forEach()</code> runs one pipeline per item. One failure doesn't
-          stop the rest, and each item gets its own status.
-        </p>
-        <ul class="ticks">
-          <li>The list is a typed, validated <code>.array()</code> parameter.</li>
-        </ul>
-        <a class="btn btn-ghost" href="/docs/orchestration#fanout">Read the fan-out guide →</a>
-      </div>
-      <div class="cd-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">build.ts</span>
-          </div>
-          <CopyCode code={fanOutSnippet} lang="ts" />
-        </div>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">zuke deployBatch</span>
-          </div>
-<pre class="term"><span class="t-cmd">$ ./zuke deployBatch --repos api,web,worker</span>
+        <div class="tabs__panel" id="cd-fanout" role="tabpanel" aria-labelledby="cd-fanout-tab" tabindex="0" hidden>
+              <div class="cd-grid">
+                <div>
+                  <h3>One list. N deploys. Honest per-item status.</h3>
+                  <p class="lead">
+                    <code>.forEach()</code> runs one pipeline per item. One failure doesn't
+                    stop the rest, and each item gets its own status.
+                  </p>
+                  <ul class="ticks">
+                    <li>The list is a typed, validated <code>.array()</code> parameter.</li>
+                  </ul>
+                  <a class="btn btn-ghost" href="/docs/orchestration#fanout">Read the fan-out guide →</a>
+                </div>
+                <div class="cd-visual">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">build.ts</span>
+                    </div>
+                    <CopyCode code={fanOutSnippet} lang="ts" />
+                  </div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">zuke deployBatch</span>
+                    </div>
+          <pre class="term"><span class="t-cmd">$ ./zuke deployBatch --repos api,web,worker</span>
 <span class="t-ok">✔</span> deployBatch<span class="t-dim">[</span><span class="t-name">api</span><span class="t-dim">]</span>     <span class="t-dim">succeeded</span>
 <span class="t-err">✘</span> deployBatch<span class="t-dim">[</span><span class="t-name">web</span><span class="t-dim">]</span>     <span class="t-err">failed</span> <span class="t-dim">— checks</span>
 <span class="t-ok">✔</span> deployBatch<span class="t-dim">[</span><span class="t-name">worker</span><span class="t-dim">]</span>  <span class="t-dim">succeeded</span>
 <span class="t-rule">────────────────────────────</span>
 <span class="t-err">✘</span> deployBatch <span class="t-dim">— 1/3 items failed</span></pre>
+                  </div>
+                </div>
+              </div>
         </div>
-      </div>
-    </div>
-
-    <!-- 4 · Governed agent operations -->
-    <div class="container cd-grid cd-grid--rev">
-      <div class="cd-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">shell</span>
-          </div>
-          <CopyCode code={mcpHardSnippet} lang="bash" multi />
-        </div>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">zuke runs show mcp-audit</span>
-          </div>
-<pre class="term"><span class="t-head">tool                actor    outcome</span>
+        <div class="tabs__panel" id="cd-agents" role="tabpanel" aria-labelledby="cd-agents-tab" tabindex="0" hidden>
+              <div class="cd-grid cd-grid--rev">
+                <div class="cd-visual">
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">shell</span>
+                    </div>
+                    <CopyCode code={mcpHardSnippet} lang="bash" multi />
+                  </div>
+                  <div class="codecard panel">
+                    <div class="codecard__bar">
+                      <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+                      <span class="codecard__name">zuke runs show mcp-audit</span>
+                    </div>
+          <pre class="term"><span class="t-head">tool                actor    outcome</span>
 <span class="t-rule">───────────────────────────────────</span>
 run:deployBatch     <span class="t-name">alice</span>    <span class="t-ok">ok</span>
 signal_run          <span class="t-name">bob</span>      <span class="t-ok">ok</span>
 run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">denied</span>
 <span class="t-dim">  reason: operator token required</span></pre>
-        </div>
-      </div>
-      <div data-reveal>
-        <span class="eyebrow">Governed agent operations</span>
-        <h3>Hand CD to an agent — with a paper trail.</h3>
-        <p class="lead">
-          Let an agent run deploys — with per-caller <strong>roles</strong>, a
-          confirm step for destructive calls, and an <strong>audit log</strong>.
-        </p>
-        <ul class="ticks">
-          <li><code>--allow-run</code>, <code>--protect</code>, <code>--confirm-destructive</code>.</li>
-          <li>Loopback by default; anything else needs a token.</li>
-          <li><code>zuke register</code> adds pipelines live, no restart.</li>
-        </ul>
-        <div class="cd-links">
-          <a class="btn btn-ghost" href="/docs/mcp">MCP server →</a>
-          <a class="btn btn-ghost" href="/docs/registry">Build registry →</a>
+                  </div>
+                </div>
+                <div>
+                  <h3>Hand CD to an agent — with a paper trail.</h3>
+                  <p class="lead">
+                    Let an agent run deploys — with per-caller <strong>roles</strong>, a
+                    confirm step for destructive calls, and an <strong>audit log</strong>.
+                  </p>
+                  <ul class="ticks">
+                    <li><code>--allow-run</code>, <code>--protect</code>, <code>--confirm-destructive</code>.</li>
+                    <li>Loopback by default; anything else needs a token.</li>
+                    <li><code>zuke register</code> adds pipelines live, no restart.</li>
+                  </ul>
+                  <div class="cd-links">
+                    <a class="btn btn-ghost" href="/docs/mcp">MCP server →</a>
+                    <a class="btn btn-ghost" href="/docs/registry">Build registry →</a>
+                  </div>
+                </div>
+              </div>
         </div>
       </div>
     </div>
@@ -1709,15 +1890,13 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
       </figure>
     </div>
 
-    <div class="container cd-grid cd-grid--rev">
-      <div class="cd-visual" data-reveal>
-        <div class="codecard panel">
-          <div class="codecard__bar">
-            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
-            <span class="codecard__name">build.ts</span>
-          </div>
-          <CopyCode code={canarySnippet} lang="ts" />
+    <div class="container cd-grid cd-grid--rev canary-grid">
+      <div class="cd-visual tabs" data-tabs data-reveal>
+        <div class="tabs__list" role="tablist" aria-label="Canary example">
+          <button class="tabs__tab is-active" type="button" role="tab" id="cn-run-tab" aria-controls="cn-run" aria-selected="true">The run</button>
+          <button class="tabs__tab" type="button" role="tab" id="cn-code-tab" aria-controls="cn-code" aria-selected="false" tabindex="-1">The build</button>
         </div>
+        <div class="tabs__panel" id="cn-run" role="tabpanel" aria-labelledby="cn-run-tab" tabindex="0">
         <div class="codecard panel">
           <div class="codecard__bar">
             <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
@@ -1732,6 +1911,16 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
 <span class="t-err">✘</span> rollout.step2.bake     <span class="t-err">errors 3.4% &gt; 1%</span>
 <span class="t-info">↩</span> rollout.abort          <span class="t-dim">back to stable</span>
 <span class="t-err">✘</span> run cancelled <span class="t-dim">· lock released</span></pre>
+        </div>
+        </div>
+        <div class="tabs__panel" id="cn-code" role="tabpanel" aria-labelledby="cn-code-tab" tabindex="0" hidden>
+        <div class="codecard panel">
+          <div class="codecard__bar">
+            <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+            <span class="codecard__name">build.ts</span>
+          </div>
+          <CopyCode code={canarySnippet} lang="ts" />
+        </div>
         </div>
       </div>
       <div data-reveal>
@@ -1763,6 +1952,44 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   </section>
 
   <script>
+    // CI section: type the generated YAML out once when it comes into view.
+    {
+      const grid = document.querySelector<HTMLElement>("[data-ci-typing]");
+      const out = grid?.querySelector<HTMLElement>("[data-ci-out]");
+      if (grid && out && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const lines = [...out.querySelectorAll<HTMLElement>(".line")];
+        const srcLines = [...grid.querySelectorAll<HTMLElement>("[data-ci-src] .line")];
+        const start = srcLines.findIndex((l) => l.textContent?.includes("cicd("));
+        const end = srcLines.findIndex((l, i) => i > start && l.textContent?.trim() === "});");
+        const lit = start >= 0 && end > start ? srcLines.slice(start, end + 1) : [];
+        const arrow = grid.querySelector<HTMLElement>(".ci-arrow");
+        out.classList.add("is-armed");
+        const io = new IntersectionObserver(([e]) => {
+          if (!e.isIntersecting) return;
+          io.disconnect();
+          lit.forEach((l) => l.classList.add("is-src"));
+          arrow?.classList.add("is-gen");
+          let i = 0;
+          const step = () => {
+            lines[i - 1]?.classList.remove("is-cur");
+            if (i === lines.length) {
+              out.classList.remove("is-armed");
+              lit.forEach((l) => l.classList.remove("is-src"));
+              arrow?.classList.remove("is-gen");
+              return;
+            }
+            lines[i].classList.add("is-typed", "is-cur");
+            i++;
+            window.setTimeout(step, 70);
+          };
+          window.setTimeout(step, 400);
+        }, { threshold: 0.35 });
+        io.observe(out);
+      }
+    }
+  </script>
+
+  <script>
     // Canary ladder: switch between the healthy and the rolled-back outcome.
     // With no JS the healthy outcome shows and the toggle does nothing.
     const ladder = document.querySelector<HTMLElement>(".canary");
@@ -1789,6 +2016,11 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
           Zuke runs with your credentials, so no feature ships until a review
           has tried to break it.
         </p>
+        <ul class="badges badges--center" aria-label="Security and quality checks">
+          {trustBadges.map((b) => (
+            <li><a href={b.href} target="_blank" rel="noopener noreferrer"><img src={b.src} alt={b.alt} height="20" loading="lazy" decoding="async" /></a></li>
+          ))}
+        </ul>
       </header>
     </div>
 
@@ -1838,9 +2070,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         </p>
       </header>
 
-      <div class="catalog">
-        {toolGroups.map((g) => (
-          <section class="cat" data-reveal>
+      <div class="catalog" id="catalog">
+        {toolGroups.map((g, i) => (
+          <section class={i < 2 ? "cat" : "cat cat--more"} data-reveal>
             <header class="cat__head">
               <h3 class="cat__name">{g.category}</h3>
               <span class="cat__rule"></span>
@@ -1860,7 +2092,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
           </section>
         ))}
 
-        <section class="cat" data-reveal>
+        <section class="cat cat--more" data-reveal>
           <header class="cat__head">
             <h3 class="cat__name">Engine &amp; plugins</h3>
             <span class="cat__rule"></span>
@@ -1880,6 +2112,60 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
           </div>
         </section>
       </div>
+      <button class="btn btn-ghost catalog__toggle" type="button" aria-controls="catalog" aria-expanded="false" hidden>
+        Show all {packageCount} packages ↓
+      </button>
+    </div>
+  </section>
+
+  <script>
+    // Package catalogue: the first two groups show; the button opens the
+    // rest. Without JS the page shows every group and no button.
+    {
+      const cat = document.getElementById("catalog");
+      const btn = document.querySelector<HTMLButtonElement>(".catalog__toggle");
+      if (cat && btn) {
+        const more = btn.textContent?.trim() ?? "";
+        cat.classList.add("is-folded");
+        btn.hidden = false;
+        btn.addEventListener("click", () => {
+          const open = cat.classList.toggle("is-folded") === false;
+          btn.setAttribute("aria-expanded", String(open));
+          btn.textContent = open ? "Show fewer ↑" : more;
+          if (!open) cat.scrollIntoView({ block: "start" });
+        });
+      }
+    }
+  </script>
+
+  <!-- ░░ BRING WHAT YOU HAVE ░░ -->
+  <section class="section sec-mig" id="migrate">
+    <div class="container">
+      <header class="sec-head">
+        <span class="eyebrow">Bring what you have</span>
+        <h2>Start from your scripts, not a blank page.</h2>
+        <p class="lead sec-head__lead">
+          <code>zuke import</code> turns npm scripts, a Makefile or
+          <code>pyproject.toml</code> tasks into a build — a target per task.
+        </p>
+      </header>
+      <div class="mig" data-reveal>
+        {migrations.map((m) => (
+          <figure class="mig__card codecard panel">
+            <div class="codecard__bar">
+              <span class="codecard__dot"></span><span class="codecard__dot"></span><span class="codecard__dot"></span>
+              <span class="codecard__name">{m.from}</span>
+            </div>
+            <Code code={m.before} lang={m.fromLang} theme="night-owl" />
+            <figcaption class="mig__step"><code>zuke import</code><span aria-hidden="true">↓</span><span class="mig__to">{m.to}</span></figcaption>
+            <Code code={m.after} lang={m.toLang} theme="night-owl" />
+          </figure>
+        ))}
+      </div>
+      <p class="mig__note">
+        Excerpts. Commands with a typed wrapper get it; the rest keep running
+        as written. <a href="/docs#scaffold">More on <code>zuke import</code> →</a>
+      </p>
     </div>
   </section>
 
@@ -1888,7 +2174,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     <div class="container">
       <div class="swag panel" data-reveal>
         <div class="swag__copy">
-          <span class="eyebrow">Zuke swag <span class="tag-new">New</span></span>
+          <span class="eyebrow">Zuke swag</span>
           <h2>Wear the build.</h2>
           <p class="lead">
             Zuke apparel and accessories, for people who'd rather type than YAML.
@@ -1912,8 +2198,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
       <div class="cta panel" data-reveal>
         <h2>Ship your first typed build in minutes.</h2>
         <p>
-          Install, scaffold, run. Have npm scripts or a Makefile?
-          <code>zuke import</code> starts from those. Writing Python? Use
+          Install, scaffold, run. Writing Python? Use
           <code>zuke setup --sdk python</code> — <a href="/docs/python">quickstart</a>.
         </p>
         <CopyBlock
@@ -2094,34 +2379,23 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .sec-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
   .sec-head__lead { margin-inline: auto; }
 
-  /* who's using — a logo band that stays honest at one entry and at twelve:
-     the marks centre as a row rather than stretching to fill a grid. It reads
-     as a strip between the hero and the features manifest rather than a
-     section making its own argument, so it takes tighter padding and a
-     smaller head than .section / .sec-head give by default. */
-  .sec-users { padding-block: clamp(30px, 4vw, 52px) 0; }
-  /* The band's own bottom padding is 0 and the section after it carries the
-     gap, so the strip is not sandwiched between two full section paddings —
-     that stacking is what left it floating in dead space. */
-  .sec-users + .section { padding-top: clamp(44px, 5.5vw, 72px); }
-  .sec-users .sec-head { margin-bottom: 24px; }
-  .sec-users .sec-head h2 { font-size: clamp(1.3rem, 2.2vw, 1.7rem); }
+  /* who's using — a slim proof row under the hero: one entry or twelve,
+     the marks sit in a line after their label */
   .users {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 20px;
-  }
-  .user {
-    flex: 0 0 auto;
-    padding: 20px 32px;
-    display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 10px 22px;
+    margin-top: 22px;
   }
+  .users__label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .users__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 22px; }
   .user__link {
     display: inline-flex;
     color: var(--ink);
@@ -2132,18 +2406,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   }
   .user__link:hover,
   .user__link:focus-visible { opacity: 1; }
-  .user__mark {
-    display: block;
-    height: 30px;
-    width: auto;
-    max-width: 100%;
-  }
-  .users__cta {
-    margin: 20px 0 0;
-    text-align: center;
-    font-size: 0.88rem;
-    color: var(--text-faint);
-  }
+  .user__mark { display: block; height: 22px; width: auto; }
+  .users__cta { font-size: 0.85rem; color: var(--text-faint); text-decoration: none; }
+  .users__cta:hover { color: var(--accent); }
 
   /* features — a grouped capability manifest, not a card grid */
   .manifest {
@@ -2386,6 +2651,30 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     color: var(--text-faint);
   }
   .ci-arrow__cmd { font-size: 0.74rem; white-space: nowrap; }
+
+  /* The generated YAML types itself out when the section comes into view,
+     while the cicd() lines it comes from are lit. Armed only by the script,
+     and only when motion is allowed, so without either the file is whole. */
+  .ci-grid :global([data-ci-out].is-armed .line) { visibility: hidden; }
+  .ci-grid :global([data-ci-out].is-armed .line.is-typed) { visibility: visible; }
+  .ci-grid :global(.line.is-cur::after) {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: var(--term-accent);
+    animation: ci-caret 0.8s steps(1) infinite;
+  }
+  .ci-grid :global(.line.is-src) {
+    background: color-mix(in srgb, var(--term-accent) 14%, transparent);
+    box-shadow: inset 2px 0 0 var(--term-accent);
+  }
+  .ci-arrow.is-gen .ci-arrow__cmd { color: var(--term-accent); }
+  .ci-arrow.is-gen .ci-arrow__glyph { animation: ci-nudge 0.7s ease-in-out infinite; }
+  @keyframes ci-caret { 50% { opacity: 0; } }
+  @keyframes ci-nudge { 50% { translate: 4px 0; } }
   .ci-arrow__glyph {
     font-size: 1.6rem;
     color: var(--cyan);
@@ -2424,18 +2713,45 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   }
   .review-grid h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); }
 
-  .tag-new {
+  /* Tabs fold related features into one section. The tab names replace
+     the sub-section eyebrows; a panel keeps its own grid. */
+  .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 30px;
+  }
+  .tabs__tab {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--bg);
-    background: var(--gradient);
-    padding: 2px 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    background: var(--panel);
+    border: 1px solid var(--border);
     border-radius: 999px;
-    margin-left: 8px;
-    vertical-align: middle;
-    text-transform: uppercase;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .tabs__tab:hover { color: var(--text); border-color: var(--border-strong); }
+  .tabs__tab.is-active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: color-mix(in oklch, var(--accent) 14%, var(--panel));
+  }
+  .tabs__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tabs__panel { animation: paneIn 0.35s ease both; }
+  .tabs__panel[hidden] { display: none; }
+  .tabs__panel:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: var(--radius); }
+  .tabs__panel h3 { font-size: clamp(1.4rem, 2.6vw, 1.85rem); margin-bottom: 12px; }
+  /* in a panel the text always leads and the visual follows */
+  .tabs__panel .cd-grid { margin-top: 0; }
+  .tabs__panel .cd-grid--rev .cd-visual { order: 2; }
+  .tabs__panel .shell-grid { grid-template-columns: 0.95fr 1.05fr; }
+  .tabs__panel .shell-grid .codecard { order: 2; }
+  .tabs__panel .out-compose { margin-top: 0; padding-top: 0; border-top: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .tabs__panel { animation: none; }
   }
 
   /* The label sits on its own line so the chips get the full width, and
@@ -2896,7 +3212,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .cd-links { display: flex; gap: 12px; flex-wrap: wrap; }
   .cd-more {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
     margin-top: 48px;
   }
@@ -2924,6 +3240,13 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .cd-morecard__arrow { color: var(--accent); }
   .cd-morecard__text { font-size: 0.9rem; color: var(--ink-dim); line-height: 1.5; margin: 0; }
   .term .t-err { color: #ff6b6b; }
+
+  /* canary: with "The build" open the code runs long, so the text stays
+     beside it while it scrolls */
+  @media (min-width: 941px) {
+    .canary-grid { align-items: start; }
+    .canary-grid > :last-child { position: sticky; top: 110px; }
+  }
 
   @media (max-width: 940px) {
     .cd-grid { grid-template-columns: 1fr; gap: 30px; }
@@ -3156,6 +3479,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .sec-tools { border-top: 1px solid var(--border); }
   /* the ecosystem as a rule-labeled catalog / index — not a card grid */
   .catalog { display: grid; gap: 40px; }
+  .catalog.is-folded .cat--more { display: none; }
+  .catalog__toggle { margin: 32px auto 0; display: flex; }
+  .catalog__toggle[hidden] { display: none; }
   .cat__head {
     display: flex;
     align-items: center;
@@ -3307,5 +3633,113 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   @media (max-width: 600px) {
     .codecard :global(.ccode pre.astro-code) { padding: 14px; --fit-pad: 28px; }
     .codecard :global(.ccode--multi pre.astro-code) { padding-right: 6px; --fit-pad: 42px; }
+  }
+
+  /* badge rows (images and links as in the Zuke README) */
+  .badges {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+    padding-block: 0;
+  }
+  .badges--center { justify-content: center; padding: 0; margin: 22px 0 0; }
+  .badges li { display: flex; }
+  .badges a { display: flex; border-radius: 4px; transition: transform 0.2s ease; }
+  .badges a:hover { transform: translateY(-2px); }
+  .badges img { height: 20px; width: auto; display: block; }
+
+  /* bring what you have: before → after cards */
+  .mig {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  .mig__card { margin: 0; --fit-max: 0.78rem; }
+  .mig__card :global(pre.astro-code) {
+    border: 0 !important;
+    border-radius: 0;
+    margin: 0;
+    padding: 14px 18px;
+    line-height: 1.6;
+    --fit-pad: 36px;
+    font-size: min(var(--fit-max), calc((100cqi - var(--fit-pad)) / 27));
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mig__step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px;
+    border-block: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-faint);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .mig__step code { color: var(--accent); }
+  .mig__to { margin-left: auto; }
+  .mig__note { margin-top: 18px; font-size: 0.92rem; color: var(--text-faint); }
+  @media (max-width: 940px) {
+    .mig { grid-template-columns: 1fr; }
+  }
+
+  /* section rail: only where there is a gutter for it and a pointer to hover */
+  .rail { display: none; }
+  @media (min-width: 1280px) and (hover: hover) {
+    .rail {
+      display: block;
+      position: fixed;
+      left: 18px;
+      top: 50%;
+      z-index: 20;
+      transform: translate(-8px, -50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .rail.is-on { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+    .rail ul { list-style: none; margin: 0; padding: 8px 0; display: grid; gap: 2px; }
+    .rail a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px;
+      text-decoration: none;
+      color: var(--text-faint);
+    }
+    .rail__dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      flex: none;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .rail__label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      white-space: nowrap;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      box-shadow: 0 0 0 1px var(--border);
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    /* the current section names itself; hovering the rail names them all */
+    .rail a[aria-current] { color: var(--text); }
+    .rail a[aria-current] .rail__dot { background: var(--accent); transform: scale(1.5); }
+    .rail:hover .rail__label,
+    .rail a:focus-visible .rail__label { opacity: 1; transform: none; }
+    .rail a:hover { color: var(--text); }
+    .rail a:hover .rail__dot { background: var(--accent); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail, .rail__dot, .rail__label { transition: none; }
   }
 </style>
