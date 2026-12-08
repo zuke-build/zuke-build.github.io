@@ -75,14 +75,18 @@ const copyText = copy ??
   /* per-command buttons (multi mode) are injected client-side, so Astro's
      style scoping can't reach them: these must be :global to apply. */
   .ccode--multi :global(pre.astro-code) { padding-right: 22px; }
-  .ccode--multi :global(pre.astro-code .line) { display: inline-flex; align-items: center; min-width: 100%; }
+  /* A plain block, not a flex row: as flex items the syntax tokens were each
+     squeezed on their own, so a long command wrapped mid-word on phones. The
+     button is pinned to the right and the text keeps clear of it. */
+  .ccode--multi :global(pre.astro-code .line) { display: inline-block; position: relative; min-width: 100%; padding-right: 26px; box-sizing: border-box; }
   :global(.ccode__linebtn) {
+    position: absolute;
+    top: 0;
+    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: none;
-    margin-left: auto;
-    padding: 0 0 0 14px;
+    padding: 0 0 0 6px;
     height: 20px;
     background: none;
     border: 0;

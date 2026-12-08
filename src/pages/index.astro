@@ -233,45 +233,45 @@ const featureGroups = [
   {
     label: "the model",
     items: [
-      { t: "Typed, refactor-safe dependencies", d: "Targets reference each other with this.target — not strings. Rename one and every reference updates." },
-      { t: "Just code, in your language", d: "Ordinary functions with full types, editor support, and debugging — TypeScript or Python today, more SDKs coming. No YAML, no bespoke DSL." },
-      { t: "Testable and reusable", d: "A build is a class. Unit-test a target like any other code, run a build in-process from a test, and share targets through a base class or a package." },
-      { t: "Automatic topological order", d: "Declare what each target dependsOn; Zuke resolves the graph and runs everything in order, exactly once." },
-      { t: "One engine, thin SDKs", d: "Scheduling, caching, retries, locks, services, CI generation and every tool wrapper live in the engine once. An SDK only describes the build and runs the bodies." },
-      { t: "Zero runtime dependencies", d: "Nothing else to install, and each SDK stays on its own stack: a TypeScript build's launcher fetches Node, a Python build's fetches the zuke binary. Neither ever needs the other's toolchain." },
-      { t: "Extensible by design", d: "Extend ToolSettings to build your own typed wrapper for any tool — no fork required." },
-      { t: "Starts from what you have", d: "zuke import reads your package.json scripts or Makefile and writes a target per task — && chains become steps, run delegations become dependsOn." },
+      { t: "Typed, refactor-safe dependencies", d: "Targets reference this.target, not strings. Renames just work." },
+      { t: "Just code, in your language", d: "TypeScript or Python, with full editor support. No YAML, no DSL." },
+      { t: "Testable and reusable", d: "A build is a class: unit-test it, share it as a package." },
+      { t: "Automatic topological order", d: "Declare dependsOn; Zuke runs everything in order, once." },
+      { t: "One engine, thin SDKs", d: "The hard parts live in the engine; each SDK stays thin." },
+      { t: "Zero runtime dependencies", d: "Nothing else to install. Each SDK stays on its own stack." },
+      { t: "Extensible by design", d: "Write your own typed wrapper for any tool." },
+      { t: "Starts from what you have", d: "zuke import turns package.json scripts or a Makefile into targets." },
     ],
   },
   {
     label: "run & orchestrate",
     items: [
-      { t: "Long-lived service targets", d: "Declare a dev server or database with service(); Zuke starts it, waits until ready, and stops it in a finally." },
-      { t: "Ergonomic, safe shell", d: "The $ tagged template runs processes with sane defaults and escapes interpolations to prevent injection." },
-      { t: "Incremental, remote & parallel", d: "Fingerprint .inputs()/.outputs() to skip unchanged work, share a remote cache, and run targets concurrently." },
-      { t: "Hermetic, pinned toolchains", d: "Fetch the CLIs a build drives, pinned by SHA-256, verified and cached — a bare CI runner is reproducible." },
-      { t: "Drops into Node monorepos", d: "Resolves node_modules/.bin npx-style, provisions npm-registry tools with toolchain().npm(), and runs npm workspaces — no npx, no global installs." },
-      { t: "Secrets, sourced & redacted", d: "Pull a secret from 1Password, Vault, or gcloud with .from(execSecret(…)); Zuke redacts it from every log." },
+      { t: "Long-lived service targets", d: "service() starts a server or database, waits, and stops it." },
+      { t: "Ergonomic, safe shell", d: "The $ template runs processes with no injection risk." },
+      { t: "Incremental, remote & parallel", d: "Skip unchanged work, share a remote cache, run in parallel." },
+      { t: "Hermetic, pinned toolchains", d: "CLIs fetched by SHA-256 pin, so a bare runner is reproducible." },
+      { t: "Drops into Node monorepos", d: "Uses node_modules/.bin and npm workspaces. No global installs." },
+      { t: "Secrets, sourced & redacted", d: "Pull from 1Password, Vault or gcloud; redacted from every log." },
     ],
   },
   {
     label: "ship & automate",
     items: [
-      { t: "Code-first CI/CD", d: "Declare pipelines with cicd() and generate GitHub, GitLab, Azure, or Bitbucket YAML — verified up to date on every run." },
-      { t: "A typed tool ecosystem", d: `Strongly-typed wrappers for ${packageCount}+ tools — Deno, npm, Docker, Kubernetes, Vite and more, on npm and JSR.` },
-      { t: "Announce to chat", d: "Post build status to Slack, Teams, and Discord from a target — typed messages with levels, fields, and links." },
-      { t: "Pins that can't quietly rot", d: "zuke outdated reads the lock — not the import map — so an inline jsr: specifier several minors behind is named, and --exit-code gates on it." },
-      { t: "A supply chain you can verify", d: "Every package publishes to JSR over OIDC trusted publishing — no long-lived registry token exists — and JSR records a Sigstore provenance attestation naming the workflow and commit that built the version." },
+      { t: "Code-first CI/CD", d: "cicd() generates GitHub, GitLab, Azure or Bitbucket YAML." },
+      { t: "A typed tool ecosystem", d: `Typed wrappers for ${packageCount}+ tools — Docker, Kubernetes, Vite and more.` },
+      { t: "Announce to chat", d: "Post build status to Slack, Teams and Discord." },
+      { t: "Pins that can't quietly rot", d: "zuke outdated reads the lock and can fail the build on stale pins." },
+      { t: "A supply chain you can verify", d: "OIDC publishing with Sigstore provenance. No long-lived tokens." },
     ],
   },
   {
     label: "ai in the loop",
     items: [
-      { t: "AI in your pipeline", d: "Typed wrappers for Claude Code, Codex, and Gemini CLI run headless in CI, injection-free." },
-      { t: "AI code-review gate", d: "A model reads the diff, returns a structured risk score, and breaks the build when it crosses your threshold." },
-      { t: "Findings you can argue with", d: "The reviewer refutes its own weak findings, then adjudicates rebuttals from trusted reviewers on the PR — and remembers what it dismissed." },
-      { t: "Self-healing builds", d: "Attach a fixer with .recoverWith(); @zuke/ai diagnoses a failure and can apply, commit, and re-run to verify." },
-      { t: "Agent skills on every harness", d: "zuke-setup and zuke-write-build install from the repo's skills marketplace into Claude Code, OpenAI Codex, and the Gemini CLI alike." },
+      { t: "AI in your pipeline", d: "Run Claude Code, Codex and Gemini CLI headless in CI." },
+      { t: "AI code-review gate", d: "A risk score that breaks the build past your threshold." },
+      { t: "Findings you can argue with", d: "It refutes weak findings and settles rebuttals on the PR." },
+      { t: "Self-healing builds", d: "A failed target gets diagnosed, fixed and re-run." },
+      { t: "Agent skills on every harness", d: "Install into Claude Code, Codex and Gemini CLI." },
     ],
   },
 ];
@@ -361,13 +361,13 @@ const hardening = [
   {
     icon: "shield",
     title: "Periodic independent assessments",
-    body: "Point-in-time reviews by reviewers independent of the implementation, each scoped to a trust boundary and recorded with its method, findings and outcomes — plus OpenSSF Scorecard publishing to code scanning continuously.",
+    body: "Independent reviews per trust boundary, with method and findings on record.",
     href: "https://github.com/zuke-build/zuke/blob/master/docs/security-review.md",
   },
   {
     icon: "chain",
     title: "A stated threat model, not a claim",
-    body: "The assurance case names each adversary, the asset they target, and the counter — fork PRs without secrets, SHA-pinned actions, blocked egress on write-scoped jobs, OIDC-only publishing with Sigstore provenance.",
+    body: "Each adversary, what they target, and the counter — written down.",
     href: "https://github.com/zuke-build/zuke/blob/master/docs/assurance-case.md",
   },
 ];
@@ -444,13 +444,13 @@ const cdMore = [
   {
     icon: "clock",
     title: "Timezone-aware schedules",
-    body: "Declare a { cron, tz } schedule in cicd() and Zuke compiles it to the provider's UTC cron plus a daylight-saving guard — no external scheduler.",
+    body: "A { cron, tz } schedule in cicd(), daylight saving handled.",
     href: "/docs/schedules",
   },
   {
     icon: "signal",
     title: "OpenTelemetry export",
-    body: "One @zuke/otel plugin ships traces and metrics over OTLP — a span per target, joined across suspend/resume into a single trace by run ID.",
+    body: "Traces and metrics over OTLP — a span per target.",
     href: "/docs/observability",
   },
 ];
@@ -494,12 +494,10 @@ const cdMoreIcons: Record<string, string> = {
         </h1>
         <p class="lead">
           Zuke <span class="hero__ipa" title="pronounced “zook”">/zuːk/</span>
-          is a code-first, strongly-typed build system. A build is a class in
-          your language: targets are fields, dependencies are real references
-          the type checker sees, and every tool is a typed API. One engine runs
-          it — <strong>TypeScript or Python today, more SDKs coming</strong> —
-          <strong>generates your CI YAML</strong> from it, and serves it to
-          <strong>AI agents</strong> as typed tools. Zero runtime dependencies.
+          is a build system where a build is typed code in your language —
+          <strong>TypeScript or Python</strong>. It runs your targets,
+          <strong>generates your CI YAML</strong>, and hands the build to
+          <strong>AI agents</strong>.
         </p>
         <div class="hero__cta">
           <a class="btn btn-primary" href="/docs">Get started →</a>
@@ -585,13 +583,9 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     </div>
 
     <div class="container hero__strip">
-      <span>One engine, many languages</span>
-      <span class="dotsep">•</span>
       <span>Zero runtime deps</span>
       <span class="dotsep">•</span>
-      <span>Published on JSR &amp; PyPI</span>
-      <span class="dotsep">•</span>
-      <span>Inspired by NUKE for .NET</span>
+      <span>On npm, JSR &amp; PyPI</span>
       <span class="dotsep">•</span>
       <span>The <b>Z</b> stands for Zero YAML</span>
     </div>
@@ -690,16 +684,12 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Topological resolution</span>
         <h2>Declare dependencies.<br />Zuke figures out the order.</h2>
         <p class="lead">
-          Each target lists what it <code>dependsOn</code>. Zuke builds the
-          dependency graph, runs independent targets as far as it can, and
-          executes everything exactly once in the correct order.
+          List what each target <code>dependsOn</code>. Zuke runs it all in order, once.
         </p>
         <ul class="ticks">
           <li>References are real values — <code>this.build</code>, never a string.</li>
-          <li>Per-target status, timing, and a final build summary.</li>
-          <li>Rename a target and every dependant updates automatically.</li>
-          <li><a href="/docs/caching">Incremental caching</a> skips a target whose <code>.inputs()</code> are unchanged — reported <code>cached</code>, with dependents still running.</li>
-          <li><code>zuke graph --output=html</code> renders an interactive graph you can pan, zoom, and click to trace dependencies.</li>
+          <li><a href="/docs/caching">Unchanged targets are skipped</a> automatically.</li>
+          <li><code>zuke graph --output=html</code> draws the graph you can click through.</li>
         </ul>
         <p class="dag-note">
           ↓ The graph that builds this website. See
@@ -738,17 +728,12 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Engine &amp; workers <span class="tag-new">New</span></span>
         <h2>One engine.<br />Any language.</h2>
         <p class="lead">
-          The hard parts of a build system are written once, in the engine.
-          Your build file is a thin <em>worker</em>: it tells the engine what
-          the targets are and runs a body when asked. Every command a body runs
-          goes through the engine, so a Python build gets the same injection-free
-          shell, redaction, caching, locks and resume as a TypeScript one.
+          The engine does the hard parts once. Your build file is a thin
+          <em>worker</em>, so Python gets everything TypeScript gets.
         </p>
         <ul class="ticks">
-          <li>TypeScript builds run the engine in-process; any other language runs beside it as a worker.</li>
-          <li>Every typed tool wrapper reaches every language — SDK facades are generated from the engine's spec.</li>
-          <li>Published conformance cases are the contract: an SDK that passes them behaves exactly like <code>build.ts</code>.</li>
-          <li>Python is the first SDK, more language SDKs are coming — the engine is the same for all of them.</li>
+          <li>Every typed tool wrapper works in every language.</li>
+          <li>Python today, more SDKs coming — one engine for all.</li>
         </ul>
         <div class="engine-links">
           <a class="btn btn-ghost" href="/docs/engine">How the engine and workers work →</a>
@@ -765,11 +750,8 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Code-first CI/CD</span>
         <h2>Never write CI YAML <span class="gradient-text">again</span>.</h2>
         <p class="lead sec-head__lead">
-          For a small project the YAML hurts more than the build. Declare the
-          pipeline <em>in</em> the build with one line, and Zuke writes the
-          workflow file, keeps it in sync on every run, and fails CI the moment
-          the committed copy drifts. The targets you push are the targets you
-          just ran locally.
+          Declare the pipeline in one line. Zuke writes the YAML and fails CI
+          if it ever drifts.
         </p>
       </header>
     </div>
@@ -802,18 +784,19 @@ build    <span class="t-ok">Succeeded</span>      2.2s
     <div class="container ci-foot">
       <div data-reveal>
         <ul class="ticks">
-          <li><strong>One declaration, four providers</strong> — the same <code>cicd()</code> emits GitHub Actions, GitLab CI, Azure Pipelines, or Bitbucket Pipelines. The provider is the only required field.</li>
-          <li><strong><code>fanOut: true</code></strong> turns every target into its own job, wired with <code>needs:</code> edges that mirror <code>dependsOn</code> — independent targets run in parallel on the provider.</li>
-          <li><strong>Verified, not just generated</strong> — every run regenerates the file; on CI it verifies instead and fails on drift, so the YAML can never disagree with the build.</li>
-          <li><strong>Run it before you push</strong> — <code>./zuke ci</code> is the pipeline. There is no second definition to keep aligned by hand.</li>
+          <li><strong>Four providers</strong> from one <code>cicd()</code> declaration.</li>
+          <li><strong><code>fanOut: true</code></strong> — one parallel job per target.</li>
+          <li><strong><code>./zuke ci</code> is the pipeline</strong> — run it before you push.</li>
         </ul>
         <div class="providers">
           <span class="providers__label">Targets</span>
-          {ciProviders.map((c) => (
-            <span class="provider" style={`--c:${c.color}`}>
-              <span class="host-dot"></span>{c.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {ciProviders.map((c) => (
+              <span class="provider" style={`--c:${c.color}`}>
+                <span class="host-dot"></span>{c.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/concepts#cicd">Read the CI generation guide →</a>
       </div>
@@ -836,22 +819,12 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Readable output</span>
         <h2>A build log you can actually scan.</h2>
         <p class="lead">
-          Every target is framed with a ruled banner and closes with a plain
-          pass/fail line and its duration. The run ends with an aligned
-          <strong>Build Summary</strong> — status and timing per target, a total,
-          and a one-line verdict stamped with the time. It's all powered by
-          <a href="/docs/console"><code>@zuke/console</code></a>, and the same
-          primitives are yours to call in any target.
+          Each target gets a banner and a pass/fail line; the run ends with a
+          <strong>Build Summary</strong>.
         </p>
         <ul class="ticks">
-          <li>Blocks are easy to scan; a failure prints its error inline.</li>
-          <li>The summary table totals the wall-clock time across targets.</li>
-          <li>
-            <a href="/docs/console"><code>@zuke/console</code></a> gives you
-            tag-based <code>[bold]</code>/<code>[green]</code> markup plus
-            rules, boxes, and tables — a levelled logger for your own output.
-          </li>
-          <li>GitHub Actions gets matching groups, annotations, and a job-summary table.</li>
+          <li>Failures print their error inline.</li>
+          <li>GitHub Actions gets groups, annotations and a job summary.</li>
         </ul>
       </div>
       <div data-reveal>
@@ -890,9 +863,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
       <div class="out-compose__intro">
         <h3>Compose the same output in your own targets</h3>
         <p>
-          Import <code>@zuke/console</code> and reach for rules, colored markup,
-          boxes, and tables directly — the exact primitives the runner uses for
-          its banners and summary. <a href="/docs/console">Read the Console output guide →</a>
+          The same primitives are yours to use. <a href="/docs/console">Console guide →</a>
         </p>
       </div>
       <div class="out-compose__demo">
@@ -945,11 +916,8 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">The $ shell</span>
         <h2>Run processes without the footguns.</h2>
         <p class="lead">
-          The <code>$</code> tagged template from <code>@zuke/core/shell</code>
-          turns every interpolation into a discrete argv entry — no shell is
-          involved at all, so there is nothing for an untrusted value to break
-          out of. Chain <code>.text()</code>, <code>.code()</code>, or
-          <code>.noThrow()</code> for exactly the behaviour you want.
+          Every interpolation in <code>$</code> becomes its own argument — no
+          shell, so nothing to inject into.
         </p>
         <a class="btn btn-ghost" href="/docs/library#shell">Read the shell guide →</a>
       </div>
@@ -963,25 +931,24 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Caching &amp; distributed builds <span class="tag-new">New</span></span>
         <h2>Build it once. <span class="gradient-text">Reuse it everywhere.</span></h2>
         <p class="lead">
-          Zuke fingerprints a target's <code>.inputs()</code> and skips it when
-          nothing changed. A <strong>remote cache</strong> takes that across
-          machines — a fresh checkout or a CI job <strong>restores</strong> a
-          target's built outputs from a shared store instead of rebuilding them —
-          and <code>--affected</code> narrows a run to just what a change can reach.
+          Unchanged targets are skipped. A <strong>remote cache</strong> shares
+          outputs across machines, and <code>--affected</code> runs only what a
+          change touches.
         </p>
         <ul class="ticks">
-          <li><strong>Incremental, locally</strong> — <code>.inputs()</code>/<code>.outputs()</code> are fingerprinted; an unchanged target is skipped and shown <code>cached</code>.</li>
-          <li><strong>Remote cache</strong> — on a local miss, restore a target's outputs from a shared store instead of rebuilding; upload after a green run so the next machine reuses them.</li>
-          <li><strong>Two backends</strong> — a mounted directory or any HTTP object store (S3/GCS/R2), via a typed <code>remoteCache()</code> override or <code>ZUKE_REMOTE_CACHE_*</code> in CI.</li>
-          <li><strong><code>--affected</code></strong> runs only the targets a git diff can reach, and <strong><code>fanOut</code></strong> emits one parallel CI job per target — the monorepo combo.</li>
+          <li><strong>Local</strong> — unchanged inputs, target skipped.</li>
+          <li><strong>Remote</strong> — CI restores outputs instead of rebuilding.</li>
+          <li><strong><code>--affected</code></strong> runs only what a git diff can reach.</li>
         </ul>
         <div class="providers">
           <span class="providers__label">Cache backends</span>
-          {cacheBackends.map((b) => (
-            <span class="provider" style={`--c:${b.color}`}>
-              <span class="host-dot"></span>{b.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {cacheBackends.map((b) => (
+              <span class="provider" style={`--c:${b.color}`}>
+                <span class="host-dot"></span>{b.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/caching">Read the caching guide →</a>
       </div>
@@ -1038,41 +1005,36 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">AI code review <span class="tag-new">New</span></span>
         <h2>A reviewer that <span class="gradient-text">argues its case</span>.</h2>
         <p class="lead">
-          <code>@zuke/ai</code> attaches an AI reviewer to a target as a
-          validation. It reads the diff, asks the model for a
-          <strong>structured risk assessment</strong>, and breaks the build when
-          the score crosses your threshold — a real verdict your pipeline can
-          branch on, not a blob of prose. And because a gate is only worth having
-          if its findings are, the reviewer
-          <strong>refutes what it can't defend</strong> and
-          <strong>talks the rest through with your team</strong>.
+          An AI reviewer scores the diff and <strong>breaks the build</strong>
+          past your threshold — then defends its findings on the PR.
         </p>
         <ul class="ticks">
-          <li><strong><code>.verify()</code> attacks its own findings</strong> — a second pass refutes any whose failure path it can't concretely trace.</li>
-          <li><strong><code>.discussion()</code> reads the PR thread</strong> — quote a finding's ID to contest it and the reviewer upholds it or dismisses it on the merits, then remembers the dismissal.</li>
-          <li><code>.fileContext()</code> and <code>.conventionsFile()</code> judge whole files against <em>your</em> rules — not lone hunks against generic taste.</li>
-          <li>Security, secrets, correctness, licensing, or code quality — built-in rubrics, tunable with <code>.criteria()</code>.</li>
-          <li><strong>Runs on your Claude subscription</strong> — <code>.provider("claude-code")</code> reviews through the Claude Code CLI with your Pro, Max, Team or Enterprise plan instead of API credits, with a <code>.fallback()</code> to an API provider for when the usage limit hits. <a href="/docs/ai-review#subscription">How →</a></li>
-          <li><strong><code>.comment()</code> posts the verdict to the PR/MR</strong> — GitHub, GitLab, Azure &amp; Bitbucket — and <code>aiReviewWorkflow()</code> generates the CI workflow for every host.</li>
+          <li><strong><code>.verify()</code></strong> drops findings it can't back up.</li>
+          <li><strong><code>.discussion()</code></strong> answers rebuttals on the PR thread.</li>
+          <li><strong>Runs on your Claude subscription</strong> — no API credits. <a href="/docs/ai-review#subscription">How →</a></li>
         </ul>
         <div class="providers">
           <span class="providers__label">Works with</span>
-          {providers.map((p) => (
-            <span class="provider" style={`--c:${p.color}`}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                stroke-linejoin="round" set:html={p.svg} />
-              {p.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {providers.map((p) => (
+              <span class="provider" style={`--c:${p.color}`}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" set:html={p.svg} />
+                {p.name}
+              </span>
+            ))}
+          </span>
         </div>
         <div class="providers">
-          <span class="providers__label">Comments &amp; workflows for</span>
-          {hosts.map((h) => (
-            <span class="provider" style={`--c:${h.color}`}>
-              <span class="host-dot"></span>{h.name}
-            </span>
-          ))}
+          <span class="providers__label">Posts to</span>
+          <span class="providers__chips">
+            {hosts.map((h) => (
+              <span class="provider" style={`--c:${h.color}`}>
+                <span class="host-dot"></span>{h.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/ai-review">Read the AI review guide →</a>
       </div>
@@ -1135,29 +1097,26 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Self-healing builds <span class="tag-new">New</span></span>
         <h2>When a build breaks, <span class="gradient-text">Zuke fixes it</span>.</h2>
         <p class="lead">
-          Attach a fixer to any target with <code>.recoverWith(aiFixer(…))</code>.
-          When the target fails, <code>@zuke/ai</code> diagnoses it from the
-          <strong>exact command, its <code>stderr</code>, and the diff</strong>,
-          then proposes a fix — or applies one. The real build command is the
-          verifier: a fix only counts when the command <strong>actually goes
-          green</strong>.
+          When a target fails, <code>@zuke/ai</code> diagnoses it and proposes a
+          fix — or applies it. It only counts if the build <strong>goes green</strong>.
         </p>
         <ul class="ticks">
-          <li><strong>Diagnose-only by default</strong> — posts a committable, Copilot-style suggestion to the PR, anchored to the exact <code>file:line</code>.</li>
-          <li><strong><code>.autoApply()</code> heals it</strong> — writes the fix, commits, and re-runs the real command; a bad edit fails the build instead of landing.</li>
-          <li><strong>Safe by default</strong> — no files written until you opt in; edits gated behind a path allowlist, a file cap, and local-only defaults.</li>
-          <li><strong><code>agentFixer</code></strong> hands open-ended failures to a coding agent you inject — Claude Code, Codex, or Gemini CLI — that edits files itself.</li>
+          <li><strong>Suggests by default</strong> — a one-click fix on the PR.</li>
+          <li><strong><code>.autoApply()</code></strong> — writes, commits and re-runs.</li>
+          <li><strong><code>agentFixer</code></strong> — hands hard failures to a coding agent.</li>
         </ul>
         <div class="providers">
           <span class="providers__label">Heals with</span>
-          {providers.filter((p) => !p.reviewOnly).map((p) => (
-            <span class="provider" style={`--c:${p.color}`}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                stroke-linejoin="round" set:html={p.svg} />
-              {p.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {providers.filter((p) => !p.reviewOnly).map((p) => (
+              <span class="provider" style={`--c:${p.color}`}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" set:html={p.svg} />
+                {p.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/self-healing">Read the self-healing guide →</a>
       </div>
@@ -1239,10 +1198,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <CopyCode code={healSnippet} lang="ts" />
       </div>
       <p class="heal-code__note">
-        One primitive powers it: a <code>Remediation</code> runs only after a
-        target body fails. Attach a fixer per target, or
-        <strong>override <code>recoverWith()</code> on the build</strong> to heal
-        every target at once.
+        Attach a fixer per target, or override <code>recoverWith()</code> to heal them all.
       </p>
     </div>
   </section>
@@ -1254,29 +1210,24 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">MCP server <span class="tag-new">New</span></span>
         <h2>Hand your build to an <span class="gradient-text">agent</span>.</h2>
         <p class="lead">
-          <code>zuke mcp</code> runs a
-          <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer">Model Context Protocol</a>
-          server over your build, so an AI client discovers <strong>typed
-          tools</strong> — list the targets, inspect the graph, run one with the
-          right parameters — and operates the pipeline through real calls instead
-          of guessing shell commands. Read-only by default;
-          <code>--allow-run</code> opts into execution.
+          <code>zuke mcp</code> gives an AI client your build as
+          <strong>typed tools</strong>. Read-only until you pass
+          <code>--allow-run</code>.
         </p>
         <ul class="ticks">
-          <li><strong>Read tools, always on</strong> — <code>list_targets</code>, <code>describe_build</code>, and <code>graph</code> expose the whole build surface: the live counterpart of <code>llms.txt</code>.</li>
-          <li><strong><code>run:&lt;target&gt;</code> with <code>--allow-run</code></strong> — one run tool per target, its input schema derived from your declared parameters (required, <code>enum</code>, number) plus a <code>dryRun</code> flag.</li>
-          <li><strong>Safe by default</strong> — execution is off until you opt in; run tools carry MCP's <code>destructiveHint</code> so clients prompt, and <code>.secret()</code> values stay redacted in what the agent sees.</li>
-          <li><strong>Registered by the scaffolder</strong> — <code>zuke setup --mcp</code> writes the <code>.mcp.json</code> Claude Code, Codex and other stdio clients read, so a new project is agent-ready before its first commit.</li>
-          <li><strong>Knows who is calling</strong> — <code>mcpAuth()</code> turns a bearer token or a proxy header into a typed identity, and the ordered roles <code>read</code> &lt; <code>run</code> &lt; <code>operator</code> decide each call. A target's <code>requiresRole()</code> is enforced across the whole plan it would run, never just the entry point.</li>
-          <li><strong>Dependency-free</strong> — newline-delimited JSON-RPC 2.0, implemented by hand with no MCP SDK. Stdio by default; <code>--http &lt;host:port&gt;</code> serves the same server over streamable HTTP, advertising where to authenticate via OAuth protected-resource metadata.</li>
+          <li><strong>Read tools</strong> — list targets, describe the build, show the graph.</li>
+          <li><strong>Run tools</strong> — one per target, typed from its parameters.</li>
+          <li><strong>Roles and redaction</strong> — secrets never reach the agent.</li>
         </ul>
         <div class="providers">
           <span class="providers__label">Works with</span>
-          {mcpClients.map((c) => (
-            <span class="provider" style={`--c:${c.color}`}>
-              <span class="host-dot"></span>{c.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {mcpClients.map((c) => (
+              <span class="provider" style={`--c:${c.color}`}>
+                <span class="host-dot"></span>{c.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/mcp">Read the MCP guide →</a>
       </div>
@@ -1347,22 +1298,18 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Agent skills <span class="tag-new">New</span></span>
         <h2>Skills your agent installs from a <span class="gradient-text">marketplace</span>.</h2>
         <p class="lead">
-          Two agent skills — <code>zuke-setup</code> scaffolds Zuke into a
-          project, <code>zuke-write-build</code> writes or edits a
-          <code>build.ts</code> — teach an assistant to author builds with the
-          typed API instead of guessing. Authored once as portable
-          <a href="https://agentskills.io" target="_blank" rel="noopener noreferrer"><code>SKILL.md</code></a>
-          folders, they're distributed from the repo's own skills marketplace,
-          which installs into <strong>Claude Code, OpenAI Codex, and the Gemini
-          CLI</strong> alike.
+          Two skills teach your agent to set up Zuke and write builds with the
+          typed API, instead of guessing.
         </p>
         <div class="providers">
           <span class="providers__label">Installs into</span>
-          {skillHarnesses.map((h) => (
-            <span class="provider" style={`--c:${h.color}`}>
-              <span class="host-dot"></span>{h.name}
-            </span>
-          ))}
+          <span class="providers__chips">
+            {skillHarnesses.map((h) => (
+              <span class="provider" style={`--c:${h.color}`}>
+                <span class="host-dot"></span>{h.name}
+              </span>
+            ))}
+          </span>
         </div>
         <a class="btn btn-ghost" href="/docs/agent-skills">Read the agent-skills guide →</a>
       </div>
@@ -1376,10 +1323,8 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Built for continuous delivery</span>
         <h2>A cross-run layer for real deployments.</h2>
         <p class="lead sec-head__lead">
-          Durable state, external-event waits, cross-run locks, batch fan-out,
-          cancellation, and governed agent access — the orchestration Zuke layers
-          on top of the typed DAG. All backed by a pluggable state store, with
-          zero overhead until you reach for it.
+          Waits, locks, fan-out and cancellation on top of the build graph.
+          Zero cost until you use them.
         </p>
       </header>
     </div>
@@ -1390,17 +1335,12 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Durable &amp; resumable</span>
         <h3>Pipelines that outlive the process.</h3>
         <p class="lead">
-          A target can <strong>suspend</strong> on an external event — deploy,
-          then wait days for manual approval. The run parks in the state store and
-          the process exits <code>0</code>; a later <code>zuke resume</code>
-          continues it in a fresh process, <strong>exactly once</strong>. State
-          persists across the gap, so <code>promoteToProd</code> reads what
-          <code>deployToSit</code> left behind.
+          Deploy, then <strong>wait days</strong> for approval. The process exits;
+          <code>zuke resume</code> picks up exactly once.
         </p>
         <ul class="ticks">
-          <li><code>.waitsFor(externalSignal(…))</code> suspends; <code>zuke resume &lt;id&gt; --signal</code> continues it.</li>
-          <li>A racing resumer gets a clean <code>AlreadyResumedError</code> — safe to drive from a retrying cron.</li>
-          <li><code>zuke runs list</code> / <code>show &lt;id&gt;</code> reconstruct a run's full status from the store alone.</li>
+          <li><code>.waitsFor(externalSignal(…))</code> to wait, <code>zuke resume</code> to go on.</li>
+          <li>Safe to resume from a retrying cron.</li>
         </ul>
         <a class="btn btn-ghost" href="/docs/orchestration">Read the orchestration guide →</a>
       </div>
@@ -1457,18 +1397,12 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Safe by construction</span>
         <h3>Serialize deploys. Undo cleanly.</h3>
         <p class="lead">
-          A <code>.lock()</code> claims a resource across runs, processes, and
-          machines — one deploy of a repo at a time. The loser fails fast with the
-          holder's identity and guidance, not a corrupt double-deploy. And
-          <code>.onCancel()</code> registers the inverse of a target, so
-          <code>zuke cancel</code> (or Ctrl-C, or a timed-out wait) unwinds
-          succeeded work in <strong>reverse order</strong> — reading the exact
-          state each step recorded.
+          <code>.lock()</code> allows one deploy at a time. <code>.onCancel()</code>
+          undoes finished steps in <strong>reverse order</strong>.
         </p>
         <ul class="ticks">
-          <li>TTL + auto-renew: a live holder keeps its lock; a <code>kill -9</code> frees it after the TTL.</li>
-          <li>Locks release in a <code>finally</code> — success, failure, and cancellation all let go.</li>
-          <li>Compensations run maximally: one that throws is recorded, the rest still run.</li>
+          <li>A crashed holder's lock expires on its own.</li>
+          <li>Locks always release — on success, failure or cancel.</li>
         </ul>
         <a class="btn btn-ghost" href="/docs/locks">Read the locks guide →</a>
       </div>
@@ -1480,17 +1414,11 @@ build    <span class="t-ok">Succeeded</span>      2.2s
         <span class="eyebrow">Fan-out</span>
         <h3>One list. N deploys. Honest per-item status.</h3>
         <p class="lead">
-          <code>.forEach()</code> runs the same ordered pipeline over a runtime
-          list — items concurrent, stages sequential per item, with a bounded
-          <code>concurrency</code>. One repo failing doesn't stop the others; the
-          batch fails at the end if any item did. Every item is first-class:
-          <code>deployBatch[api].deploy</code> gets its own summary row and run-record
-          entry, so <code>zuke runs show</code> and MCP report a verdict per repo.
+          <code>.forEach()</code> runs one pipeline per item. One failure doesn't
+          stop the rest, and each item gets its own status.
         </p>
         <ul class="ticks">
-          <li>Per-item isolation with <code>continueOnItemFailure</code> — no more all-or-nothing batches.</li>
-          <li>The list is an <code>.array()</code> parameter, validated element-by-element before anything runs.</li>
-          <li>The end of JSON-array-in-a-text-field: typed, checked, reportable inputs.</li>
+          <li>The list is a typed, validated <code>.array()</code> parameter.</li>
         </ul>
         <a class="btn btn-ghost" href="/docs/orchestration#fanout">Read the fan-out guide →</a>
       </div>
@@ -1544,23 +1472,13 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">Governed agent operations</span>
         <h3>Hand CD to an agent — with a paper trail.</h3>
         <p class="lead">
-          The MCP server grows a <strong>streamable-HTTP transport</strong> and
-          three authorization tiers: an allow-list of runnable targets, an
-          operator token for protected ones, and a confirm step for destructive
-          calls. Authenticate the callers and it goes further — <strong>per-caller
-          roles</strong> decide each call, and an agent can <strong>intervene on a
-          live run</strong>: signal it, cancel it, or settle one target it must not
-          execute. Every mutating call is
-          <strong>attributed in an audit log</strong>. A <strong>build registry</strong>
-          makes it fleet-wide — one server over a catalog of pipelines that picks up
-          newly-registered builds with no restart.
+          Let an agent run deploys — with per-caller <strong>roles</strong>, a
+          confirm step for destructive calls, and an <strong>audit log</strong>.
         </p>
         <ul class="ticks">
-          <li><code>--allow-run=deploy,checks*</code>, <code>--protect promoteToProd</code>, <code>--confirm-destructive</code>.</li>
-          <li>Loopback by default; a non-loopback bind requires a bearer token.</li>
-          <li>Roles <code>read</code> &lt; <code>run</code> &lt; <code>operator</code>, or your own IdP group names — and a run stays steerable by its initiator.</li>
-          <li><code>force_target</code> (<code>zuke force</code>) settles a step that cannot succeed, or one a person did by hand — refused on anything the build declared <code>unforceable()</code>.</li>
-          <li><code>zuke register</code> + <code>zuke mcp --registry</code> — new pipelines become callable tools live.</li>
+          <li><code>--allow-run</code>, <code>--protect</code>, <code>--confirm-destructive</code>.</li>
+          <li>Loopback by default; anything else needs a token.</li>
+          <li><code>zuke register</code> adds pipelines live, no restart.</li>
         </ul>
         <div class="cd-links">
           <a class="btn btn-ghost" href="/docs/mcp">MCP server →</a>
@@ -1593,11 +1511,8 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">Canary releases · @zuke/canary</span>
         <h2>Ship to 10% first. Let the metrics decide the rest.</h2>
         <p class="lead sec-head__lead">
-          A canary release runs the new version beside the one already serving,
-          gives it a small slice of real traffic, and watches it. Healthy, and the
-          slice grows step by step until it takes everything. Unhealthy, and all
-          traffic goes straight back to the version that was working. Zuke builds
-          that whole rollout from one typed declaration.
+          Give the new version a small slice of traffic. Healthy, it grows.
+          Unhealthy, everyone goes back to stable.
         </p>
       </header>
     </div>
@@ -1606,30 +1521,15 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
       <div data-reveal>
         <h3>How a rollout plays out</h3>
         <ol class="canary-how">
-          <li>
-            <strong>Stage.</strong> The candidate starts next to stable with
-            <strong>0%</strong> of the traffic, and the rollout takes a lock so a
-            second one can&rsquo;t start on the same service.
-          </li>
-          <li>
-            <strong>Step up.</strong> It gets a growing share &mdash; 10%, then 25%,
-            then 50% &mdash; and each step <strong>bakes</strong> for a while so
-            problems have time to surface.
-          </li>
-          <li>
-            <strong>Check.</strong> While it bakes, HTTP probes and Prometheus
-            queries watch the candidate. One failed check ends the rollout.
-          </li>
-          <li>
-            <strong>Promote.</strong> Healthy at every step (and approved, if you
-            ask for a human gate), it takes 100% and stable retires.
-          </li>
+          <li><strong>Stage</strong> the candidate at 0%.</li>
+          <li><strong>Step up</strong> — 10%, 25%, 50% — baking at each step.</li>
+          <li><strong>Check</strong> with probes and metrics. One failure ends it.</li>
+          <li><strong>Promote</strong> to 100%.</li>
         </ol>
         <p class="canary-callout">
           <span class="canary-callout__glyph" aria-hidden="true">↩</span>
           <span>
-            <strong>Anything goes wrong?</strong> One rollback puts every user back
-            on stable. Only the canary&rsquo;s slice ever saw the bad build.
+            <strong>Anything goes wrong?</strong> One rollback puts every user back on stable.
           </span>
         </p>
       </div>
@@ -1711,19 +1611,12 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">One declaration · one rollback</span>
         <h3>Every way it can fail ends in the same undo.</h3>
         <p class="lead">
-          <code>canary()</code> is a component: one settings lambda becomes real,
-          typed targets &mdash; <code>rollout.stage</code>,
-          <code>rollout.step1.bake</code>, &hellip; <code>rollout.promote</code>
-          &mdash; that the rest of your build depends on like any other. A failed
-          analysis, a failed step, an approval that times out, or
-          <code>zuke cancel</code> all run the one <code>rollout.abort</code>,
-          which reads exactly what <code>stage</code> recorded.
+          <code>canary()</code> turns one declaration into typed targets. Every
+          failure — or <code>zuke cancel</code> — runs the same rollback.
         </p>
         <ul class="ticks">
-          <li>Long bakes don&rsquo;t hold a CI job open: <code>.durable()</code> suspends the run at each bake, and <code>zuke resume --check</code> from a cron reopens it when time is up.</li>
-          <li>The lock is held from stage until the run settles &mdash; across every bake and approval wait &mdash; so a second rollout of the service is refused.</li>
-          <li>Exposure is reported, not assumed: a platform that splits by whole replicas shows <code>Exposure: 12.5% (requested 10%)</code>.</li>
-          <li>Bring any check: HTTP probes, Prometheus queries, your own metric reader, or any core <code>Validation</code> &mdash; an <code>@zuke/ai</code> review included.</li>
+          <li><code>.durable()</code> — long bakes don&rsquo;t hold a CI job open.</li>
+          <li>Any check works, including an <code>@zuke/ai</code> review.</li>
         </ul>
         <div class="canary-platforms">
           <span class="canary-platforms__label">Runs on</span>
@@ -1766,12 +1659,8 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">Security posture</span>
         <h2>Every feature ships <span class="gradient-text">attacked</span>.</h2>
         <p class="lead sec-head__lead">
-          Zuke runs inside your pipeline with your credentials in scope, and
-          publishes {packageCount} packages to a public registry. That makes
-          security a gate on the way in rather than a page in the docs: no
-          feature is finalized until a review pass has actively tried to break
-          it, and periodic independent assessments re-check the whole surface
-          for what a feature-level pass cannot see.
+          Zuke runs with your credentials, so no feature ships until a review
+          has tried to break it.
         </p>
       </header>
     </div>
@@ -1781,23 +1670,16 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">Adversarial review · every feature</span>
         <h3>A green gate is the floor, not the bar.</h3>
         <p class="lead">
-          Once the implementation and its tests pass, a separate pass tries to
-          <strong>break</strong> the change — bypasses, leaks, race conditions,
-          unhandled throws, untested security branches. Independent reviewers
-          attack each dimension, and every candidate finding is
-          <strong>reproduced against the real code path</strong>, defaulting to
-          refuted when the reproduction fails. What survives is a list of
-          defects, not of suspicions. Anything confirmed is fixed
-          <strong>before the pull request opens</strong>, each with a regression
-          test that keeps it fixed.
+          After the tests pass, reviewers try to <strong>break</strong> the change.
+          Every confirmed finding is fixed <strong>before the PR opens</strong>,
+          with a regression test.
         </p>
       </div>
 
       <div data-reveal>
         <ul class="ticks">
-          <li><strong>Standing on every PR</strong>, between the dedicated reviews: an AI security assessment on the thread, CodeQL over both the sources and the workflow YAML, and the scanner gate — zizmor, actionlint, gitleaks.</li>
-          <li><strong>A moved trust boundary</strong> — a new transport, credential, or privilege — triggers a fresh dedicated review in the same change that moves it.</li>
-          <li><strong>Least privilege by default</strong> — fork pull requests run without secrets, every action is pinned to a commit SHA, and egress is blocked to an allowlist on any job holding a write-scoped token.</li>
+          <li><strong>Every PR</strong> — AI security review, CodeQL, zizmor, actionlint, gitleaks.</li>
+          <li><strong>Least privilege</strong> — no secrets on fork PRs, SHA-pinned actions.</li>
         </ul>
       </div>
     </div>
@@ -1825,9 +1707,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
         <span class="eyebrow">The @zuke ecosystem · {packageCount} packages</span>
         <h2>Typed wrappers for the tools you already use.</h2>
         <p class="lead sec-head__lead">
-          Every wrapper is a fluent, strongly-typed API over a real CLI —
-          published to JSR, tree-shakeable, and refactor-safe. And if one's
-          missing, you can write your own.
+          A typed API over each real CLI. Missing one? Write your own.
         </p>
       </header>
 
@@ -1860,8 +1740,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
             <span class="cat__count">{corePackages.length}</span>
           </header>
           <p class="cat__blurb">
-            The first-party packages that aren't CLI wrappers — the build engine,
-            the global CLI, the process layer, the console, and the OpenTelemetry plugin.
+            The engine, CLI, console and OpenTelemetry plugin.
           </p>
           <div class="cat__tools">
             {corePackages.map((p) => (
@@ -1885,9 +1764,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
           <span class="eyebrow">Zuke swag <span class="tag-new">New</span></span>
           <h2>Wear the build.</h2>
           <p class="lead">
-            The Zuke swag shop is open &mdash; Zuke-branded apparel and
-            accessories for everyone who would rather write a typed build than
-            one more YAML file.
+            Zuke apparel and accessories, for people who'd rather type than YAML.
           </p>
         </div>
         <a
@@ -1908,16 +1785,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
       <div class="cta panel" data-reveal>
         <h2>Ship your first typed build in minutes.</h2>
         <p>
-          Install the CLI — from npm, or with Homebrew on macOS and
-          Linux and Chocolatey on Windows — scaffold a <code>build.ts</code>, and
-          run your first target. Already have <code>package.json</code> scripts or a
-          <code>Makefile</code>? Swap <code>zuke setup</code> for
-          <code>zuke import</code> and start from a target per task instead of a
-          blank page. Writing Python? Install with Homebrew or Chocolatey, and
-          <code>zuke setup --sdk python</code> scaffolds a <code>build.py</code>
-          on the same engine, with no Node or Deno anywhere — see the
-          <a href="/docs/python">Python quickstart</a> — and more language SDKs
-          are coming.
+          Install, scaffold, run. Have npm scripts or a Makefile?
+          <code>zuke import</code> starts from those. Writing Python? Use
+          <code>zuke setup --sdk python</code> — <a href="/docs/python">quickstart</a>.
         </p>
         <CopyBlock
           label="Install the CLI — pick one"
@@ -2269,22 +2139,28 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     color: var(--text-dim);
     font-size: 0.95rem;
   }
+  /* The box is centred on the first line (half of the 1.6 line-height is
+     0.8em) and the tick is drawn with borders, so it sits dead-centre in the
+     box whatever the font's glyph metrics. */
   .ticks li::before {
     content: "";
     position: absolute;
-    left: 0; top: 2px;
+    left: 0; top: calc(0.8em - 9px);
     width: 18px; height: 18px;
+    box-sizing: border-box;
     border-radius: 6px;
     background: var(--gradient-soft);
     border: 1px solid var(--cyan);
   }
   .ticks li::after {
-    content: "✓";
+    content: "";
     position: absolute;
-    left: 4px; top: 1px;
-    color: var(--cyan);
-    font-size: 0.75rem;
-    font-weight: 700;
+    left: 6.5px; top: calc(0.8em - 5.5px);
+    width: 5px; height: 9px;
+    box-sizing: border-box;
+    border: solid var(--cyan);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
   }
   .dag-note {
     margin-top: 22px;
@@ -2413,7 +2289,11 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     text-transform: uppercase;
   }
 
-  .providers { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 26px; }
+  /* The label sits on its own line so the chips get the full width, and
+     balanced wrapping splits them evenly (2+2, never 3+1) when they do not fit. */
+  .providers { display: flex; flex-direction: column; gap: 10px; margin: 22px 0 26px; }
+  .providers__chips { display: block; text-wrap: balance; margin-bottom: -8px; }
+  .providers__chips .provider { margin: 0 6px 8px 0; vertical-align: middle; }
   .providers__label {
     font-family: var(--font-mono);
     font-size: 0.72rem;
@@ -3071,8 +2951,10 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     margin: 22px 0 24px;
   }
   .canary-platforms__label { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-faint); }
-  .canary-platforms ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+  .canary-platforms ul { list-style: none; margin: 0 0 -8px; padding: 0; text-wrap: balance; }
   .canary-platforms li {
+    display: inline-block;
+    margin: 0 4px 8px 0;
     font-family: var(--font-mono);
     font-size: 0.78rem;
     padding: 4px 10px;
@@ -3250,7 +3132,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     .swag { flex-direction: column; align-items: stretch; padding: 28px 18px; }
     .swag__btn { justify-content: center; }
     .cta__btns .btn { flex: 1 1 auto; justify-content: center; }
-    .hero__strip { gap: 9px 12px; font-size: 0.78rem; margin-top: 44px; }
+    /* stacked on phones: a lone wrapped item with a dangling dot reads as a mistake */
+    .hero__strip { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 0.78rem; margin-top: 44px; }
+    .hero__strip .dotsep { display: none; }
     .hero__cta { gap: 10px; }
     .hero__cta .btn { flex: 1 1 auto; justify-content: center; }
     .hero__install { max-width: none; }
