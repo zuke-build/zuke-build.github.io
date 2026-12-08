@@ -6,22 +6,29 @@ import CopyCode from "../components/CopyCode.astro";
 import { toolGroups, corePackages, packageCount } from "../data/tools.ts";
 import { adopters } from "../data/users.ts";
 
-const heroSnippet = `import { Build, FileTasks, cicd, run, target } from "@zuke/core";
+const heroSnippet = `import {
+  Build, FileTasks, cicd, run, target,
+} from "@zuke/core";
 import { DenoTasks } from "@zuke/deno";
 
 class MyBuild extends Build {
-  // declare a pipeline → generates .github/workflows
+  // declare a pipeline → generates CI YAML
   ci = cicd({ provider: "github" });
 
-  clean = target().executes(() => FileTasks.remove("dist", { recursive: true }));
-  restore = target().executes(() => DenoTasks.cache((s) => s.paths("mod.ts")));
+  clean = target().executes(() =>
+    FileTasks.remove("dist", {
+      recursive: true,
+    })
+  );
 
   compile = target()
     .description("Type-check & bundle")
-    .dependsOn(this.clean, this.restore)
-    .executes(async () => {
-      await DenoTasks.check((s) => s.paths("mod.ts"));
-    });
+    .dependsOn(this.clean)
+    .executes(() =>
+      DenoTasks.check((s) =>
+        s.paths("mod.ts")
+      )
+    );
 }
 
 await run(MyBuild);`;
@@ -32,38 +39,61 @@ from zuke import ci as cicd
 from zuke.tools.docker import DockerTasks
 
 class MyBuild(Build):
-    # declare a pipeline → generates .github/workflows
+    # declare a pipeline → generates CI YAML
     ci = cicd().provider("github")
 
-    lint = target().executes(lambda ctx: ctx.sh("ruff", "check", "."))
+    lint = target().executes(
+        lambda ctx: ctx.sh(
+            "ruff", "check", "."
+        )
+    )
 
     test = (
         target()
         .description("Unit tests")
         .depends_on(lint)
-        .executes(lambda ctx: ctx.sh("pytest", "-q"))
+        .executes(
+            lambda ctx: ctx.sh(
+                "pytest", "-q"
+            )
+        )
     )
 
     image = (
         target()
         .depends_on(test)
-        .executes(lambda ctx: DockerTasks.build(ctx, lambda s: s.tag("app:dev")))
+        .executes(
+            lambda ctx: DockerTasks.build(
+                ctx,
+                lambda s: s.tag("app:dev"),
+            )
+        )
     )
 
 run(MyBuild)`;
 
-const ciBuildSnippet = `import { Build, cicd, run, target } from "@zuke/core";
+const ciBuildSnippet = `import {
+  Build, cicd, run, target,
+} from "@zuke/core";
 import { DenoTasks } from "@zuke/deno";
 
 class MyBuild extends Build {
-  // one line → .github/workflows/ci.yml, one job per target
-  ci = cicd({ provider: "github", fanOut: true });
+  // one line → .github/workflows/ci.yml,
+  // one job per target
+  ci = cicd({
+    provider: "github",
+    fanOut: true,
+  });
 
-  lint = target().executes(() => DenoTasks.lint());
+  lint = target().executes(() =>
+    DenoTasks.lint()
+  );
 
   test = target()
     .dependsOn(this.lint)
-    .executes(() => DenoTasks.test((s) => s.allowAll()));
+    .executes(() =>
+      DenoTasks.test((s) => s.allowAll())
+    );
 }
 
 await run(MyBuild);`;
@@ -83,22 +113,24 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: zuke-build/zuke@7a62523b… # v1.0.1
+      # pinned by SHA (v1.0.1)
+      - uses: zuke-build/zuke@7a62523b…
       - run: ./zuke lint
   test:
     runs-on: ubuntu-latest
-    needs: [lint]          # ← from .dependsOn(this.lint)
+    # ← from .dependsOn(this.lint)
+    needs: [lint]
     steps:
-      - uses: zuke-build/zuke@7a62523b… # v1.0.1
+      - uses: zuke-build/zuke@7a62523b…
       - run: ./zuke test`;
 
 const ciCommandsSnippet = `# write every declared pipeline file
 ./zuke generate-ci
 
-# the CI gate: fail if the committed YAML drifted
+# the CI gate: fail if the YAML drifted
 ./zuke generate-ci --check
 
-# the same targets, locally, before you push
+# the same targets, locally
 ./zuke test`;
 
 // The providers one cicd() declaration can target, shown as chips.
@@ -109,59 +141,96 @@ const ciProviders = [
   { name: "Bitbucket", color: "#2684ff" },
 ];
 
-const shellSnippet = `// The $ tagged template runs processes safely — no shell injection.
-const sha = await $\`git rev-parse HEAD\`.text();   // trimmed stdout
-await $\`deno test -A\`;                              // throws on non-zero
-const code = await $\`flaky-cmd\`.noThrow().code();   // never throws`;
+const shellSnippet = `// Each value is its own argument — no
+// shell, so nothing to inject into.
 
-const consoleSnippet = `import { ConsoleTasks as Log } from "@zuke/console";
+// trimmed stdout
+const sha = await $\`git rev-parse HEAD\`
+  .text();
+
+// throws on a non-zero exit
+await $\`deno test -A\`;
+
+// never throws
+const code = await $\`flaky-cmd\`
+  .noThrow()
+  .code();`;
+
+const consoleSnippet = `import {
+  ConsoleTasks as Log,
+} from "@zuke/console";
 
 Log.rule("Release");
-Log.info("pushing [bold]core@1.2.0[/]");        // markup: [tag]…[/]
-Log.success("[green]✔[/] published 4 packages");
-Log.warn("coverage [yellow]94.2%[/] — below gate");
+// markup: [tag]…[/]
+Log.info("pushing [bold]core@1.2.0[/]");
+Log.success(
+  "[green]✔[/] published 4 packages",
+);
+Log.warn(
+  "coverage [yellow]94.2%[/] — below gate",
+);
 
-Log.box(["core  1.2.0  ✔", "cli   1.2.0  ✔"], {
-  title: "Artifacts",
-  border: ["green"],
-});
+Log.box(
+  ["core  1.2.0  ✔", "cli   1.2.0  ✔"],
+  { title: "Artifacts", border: ["green"] },
+);
 
 Log.table(
-  [{ header: "Package" }, { header: "Size", align: "right" }],
-  [["@zuke/core", "18 kB"], ["@zuke/cli", "12 kB"]],
+  [
+    { header: "Package" },
+    { header: "Size", align: "right" },
+  ],
+  [
+    ["@zuke/core", "18 kB"],
+    ["@zuke/cli", "12 kB"],
+  ],
 );`;
 
-const healSnippet = `import { Build, parameter, run, target } from "@zuke/core";
+const healSnippet = `import {
+  Build, parameter, run, target,
+} from "@zuke/core";
 import { DenoTasks } from "@zuke/deno";
 import { aiFixer } from "@zuke/ai";
 
 class CI extends Build {
-  key = parameter("OpenAI API key").secret().required();
+  key = parameter("OpenAI API key")
+    .secret()
+    .required();
 
   test = target()
-    .executes(() => DenoTasks.test((s) => s.allowAll()))
-    // On failure: diagnose from the error + diff, post a committable
-    // suggestion — or apply, commit, and re-run to verify it goes green.
+    .executes(() =>
+      DenoTasks.test((s) => s.allowAll())
+    )
+    // On failure: diagnose the error and
+    // diff, then suggest a fix — or apply
+    // it, commit, and re-run to verify.
     .recoverWith(
       aiFixer((f) =>
-        f.provider("openai").apiKey(this.key)
-          .autoApply()                 // write the fix to the working tree
-          .allowPaths("src/**")        // blast-radius allowlist
-          .maxEdits(5)                 // …and a file cap
-          .commitFixes()               // stage, commit & push to the PR branch
+        f.provider("openai")
+          .apiKey(this.key)
+          // write the fix to the tree
+          .autoApply()
+          // path allowlist + file cap
+          .allowPaths("src/**")
+          .maxEdits(5)
+          // stage, commit & push to the PR
+          .commitFixes()
       ),
     )
-    .recoverAttempts(2);               // up to two fix-then-rerun cycles
+    // up to two fix-then-rerun cycles
+    .recoverAttempts(2);
 }
 
 await run(CI);`;
 
-const cacheSnippet = `import { Build, HttpCacheStore, cicd, target } from "@zuke/core";
+const cacheSnippet = `import {
+  Build, HttpCacheStore, cicd, target,
+} from "@zuke/core";
 import { DenoTasks } from "@zuke/deno";
 
 class CI extends Build {
-  // Restore built outputs on a local miss; upload
-  // after a green run so the next job reuses them.
+  // Restore built outputs on a local miss;
+  // upload them after a green run.
   override remoteCache() {
     return new HttpCacheStore({
       url: this.cacheUrl.value,
@@ -170,13 +239,22 @@ class CI extends Build {
   }
 
   build = target()
-    .inputs("src", "package.json") // fingerprint → cache key
-    .outputs("dist")              // archived to the store
-    .executes(() => DenoTasks.run((s) => s.script("build.ts")));
+    // fingerprint → cache key
+    .inputs("src", "package.json")
+    // archived to the store
+    .outputs("dist")
+    .executes(() =>
+      DenoTasks.run((s) =>
+        s.script("build.ts")
+      )
+    );
 
-  // One CI job per target, wired by dependsOn —
-  // independent jobs run in parallel.
-  ci = cicd({ provider: "github", fanOut: true });
+  // One CI job per target; independent
+  // jobs run in parallel.
+  ci = cicd({
+    provider: "github",
+    fanOut: true,
+  });
 }`;
 
 // Remote-cache backends, shown as chips in the caching section.
@@ -186,17 +264,17 @@ const cacheBackends = [
   { name: "S3 / GCS / R2", color: "#9b6bff" },
 ];
 
-const mcpSnippet = `# scaffold a build that is agent-ready from day one:
-# writes .mcp.json registering the build's server
+const mcpSnippet = `# scaffold an agent-ready build
+# (writes .mcp.json)
 zuke setup --mcp
 
-# read-only: an agent inspects the build, never runs it
+# read-only: inspect, never run
 zuke mcp
 
-# also expose run:<target> tools that execute targets
+# also expose a run tool per target
 zuke mcp --allow-run
 
-# or register by hand with any MCP client (Claude Code shown)
+# or register by hand (Claude Code shown)
 claude mcp add zuke -- node build.ts mcp`;
 
 // MCP clients that can drive a Zuke build, shown as chips.
@@ -216,7 +294,8 @@ codex plugin marketplace add zuke-build/zuke
 codex plugin add zuke@zuke
 
 # Gemini CLI
-gemini extensions install https://github.com/zuke-build/zuke`;
+gemini extensions install \\
+  https://github.com/zuke-build/zuke`;
 
 // Agent harnesses the skills marketplace installs into, shown as chips.
 const skillHarnesses = [
@@ -325,34 +404,54 @@ const resumeSnippet = `awaitTesting = target()
 promoteToProd = target()
   .dependsOn(this.awaitTesting)
   .executes((ctx) => {
-    // resumes in a fresh process, days later —
-    // the approval payload survived the wait
-    promote(ctx.signals.get("testing-approved")?.data);
+    // resumes in a fresh process, days
+    // later — the approval survived
+    const approval =
+      ctx.signals.get("testing-approved");
+    promote(approval?.data);
   });`;
 
 const lockSnippet = `promoteToProd = target()
-  // one deploy of a repo at a time — across runs, across machines
+  // one deploy of a repo at a time,
+  // across runs and machines
   .lock((s) =>
-    s.lockKey("deploy", this.repo.value).withTtl("4h")
-      .onConflict((h) => \`held by \${h.actor}, run \${h.runId}\`))
-  .executes((ctx) => applyToProd(this.repo.value, ctx))
-  .onCancel(() => this.rollback);   // undone in reverse order on cancel`;
+    s.lockKey("deploy", this.repo.value)
+      .withTtl("4h")
+      .onConflict((h) =>
+        \`held by \${h.actor}, run \${h.runId}\`
+      ))
+  .executes((ctx) =>
+    applyToProd(this.repo.value, ctx)
+  )
+  // undone in reverse order on cancel
+  .onCancel(() => this.rollback);`;
 
 const fanOutSnippet = `deployBatch = target().forEach(
-  () => this.repos.value,          // a validated runtime list
-  (repo) => ({                     // an ordered pipeline per repo
-    checks: target().executes(() => check(repo)),
-    deploy: target().executes((c) => applyToSit(repo, c)),
+  // a validated runtime list
+  () => this.repos.value,
+  // an ordered pipeline per repo
+  (repo) => ({
+    checks: target().executes(() =>
+      check(repo)
+    ),
+    deploy: target().executes((c) =>
+      applyToSit(repo, c)
+    ),
   }),
-  { concurrency: 3, continueOnItemFailure: true },
+  {
+    concurrency: 3,
+    continueOnItemFailure: true,
+  },
 );`;
 
-const mcpHardSnippet = `# governed, auditable agent access over authenticated HTTP
+const mcpHardSnippet = `# governed, auditable agent access over HTTP
 zuke mcp --http 0.0.0.0:7777 \\
-  --allow-run --protect promoteToProd --confirm-destructive
+  --allow-run \\
+  --protect promoteToProd \\
+  --confirm-destructive
 
-# one server over the whole catalog —
-# pipelines registered later appear with no restart
+# one server over the whole catalog;
+# new pipelines appear with no restart
 zuke mcp --registry --allow-run`;
 
 // The security band: the two standing practices, linked to the repo documents
@@ -378,37 +477,66 @@ const hardeningIcons: Record<string, string> = {
 
 // ░░ Canary releases (@zuke/canary) ░░
 // Mirrors the Cloud Run example in the Zuke repo's docs/canary.md.
-const canarySnippet = `import { Build, parameter, run, target } from "@zuke/core";
-import { canary, httpProbe, prometheus } from "@zuke/canary";
-import { cloudRunCanary } from "@zuke/gcloud";
+const canarySnippet = `import {
+  Build, parameter, run, target,
+} from "@zuke/core";
+import {
+  canary, httpProbe, prometheus,
+} from "@zuke/canary";
+import {
+  cloudRunCanary,
+} from "@zuke/gcloud";
 
-// Google Managed Prometheus, read with no gcloud on the runner.
-const PROM = "https://monitoring.googleapis.com/v1/projects/my-project/location/global/prometheus";
-const ERROR_RATIO = "sum(rate(http_errors_total[5m])) / sum(rate(http_requests_total[5m]))";
+const HEALTH =
+  "https://api.example.com/healthz";
+// Google Managed Prometheus, read with no
+// gcloud on the runner.
+const PROM =
+  "https://monitoring.googleapis.com/v1" +
+  "/projects/my-project/location/global" +
+  "/prometheus";
+const ERROR_RATIO =
+  "sum(rate(http_errors_total[5m])) / " +
+  "sum(rate(http_requests_total[5m]))";
 
 class Deploy extends Build {
-  image = parameter("Container image to roll out").required();
+  image = parameter("Image to roll out")
+    .required();
 
   rollout = canary((c) =>
     c.platform(
       cloudRunCanary((r) =>
-        r.service("api").region("europe-west1").image(this.image.value)
+        r.service("api")
+          .region("europe-west1")
+          .image(this.image.value)
       ),
     )
-      .steps(10, 25, 50)  // % of traffic, then promote
-      .bake("10m")        // checks run while it bakes
+      // % of traffic, then promote
+      .steps(10, 25, 50)
+      // checks run while it bakes
+      .bake("10m")
       .analysis(
-        httpProbe((h) => h.url("https://api.example.com/healthz").samples(30)),
+        httpProbe((h) =>
+          h.url(HEALTH).samples(30)
+        ),
         prometheus((p) =>
-          p.url(PROM).query(ERROR_RATIO).max(0.01)
+          p.url(PROM)
+            .query(ERROR_RATIO)
+            .max(0.01)
             .connection((c) => c.google())
         ),
       )
-      .approval("canary-approved") // optional human gate
-      .lock((l) => l.lockKey("deploy", "api").withTtl("24h"))
+      // optional human gate
+      .approval("canary-approved")
+      .lock((l) =>
+        l.lockKey("deploy", "api")
+          .withTtl("24h")
+      )
   );
 
-  ship = target().dependsOn(this.rollout.promote).executes(() => {});
+  ship = target()
+    .dependsOn(this.rollout.promote)
+    .executes(() => {});
 }
 
 await run(Deploy);`;
@@ -515,8 +643,6 @@ const cdMoreIcons: Record<string, string> = {
               "brew install zuke-build/tap/zuke",
               "# with Chocolatey, Windows",
               "choco install zuke",
-              "# from JSR, for Deno (supported until October 2027)",
-              "deno install -A -g -n zuke jsr:@zuke/cli",
             ]}
           />
           <CopyBlock
@@ -524,7 +650,7 @@ const cdMoreIcons: Record<string, string> = {
             lines={[
               "# a TypeScript build, build.ts",
               "zuke setup",
-              "# or a Python build, no Node or Deno needed",
+              "# or a Python build, build.py",
               "zuke setup --sdk python",
               "zuke",
               "zuke generate-ci",
@@ -854,7 +980,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
 <span class="t-rule">────────────────────────────</span>
 <span class="t-total">Total                  17.8s</span>
 
-<span class="t-pass">✔ Build succeeded — 4/4 targets in 17.8s · 2026-06-23 07:19</span></pre>
+<span class="t-pass">✔ Build succeeded — 4/4 targets in 17.8s</span></pre>
         </div>
       </div>
     </div>
@@ -1177,7 +1303,7 @@ build    <span class="t-ok">Succeeded</span>      2.2s
           </div>
           <div class="suggest__diff">
             <pre><span class="d-del">- return user.name.toUpperCase();</span>
-<span class="d-add">+ return (user?.name ?? "anon").toUpperCase();</span></pre>
+<span class="d-add">+ return (user?.name ?? "").toUpperCase();</span></pre>
           </div>
           <div class="suggest__foot">
             <span class="suggest__tag">Suggested change</span>
@@ -1359,10 +1485,11 @@ build    <span class="t-ok">Succeeded</span>      2.2s
           </div>
 <pre class="term"><span class="t-cmd">$ ./zuke promoteToProd --repo api</span>
 <span class="t-ok">✔</span> deployToSit   <span class="t-dim">succeeded</span>
-<span class="t-warn">⏸</span> awaitTesting  <span class="t-warn">waiting</span> <span class="t-dim">— signal: testing-approved</span>
+<span class="t-warn">⏸</span> awaitTesting  <span class="t-warn">waiting</span> <span class="t-dim">— testing-approved</span>
 <span class="t-dim">  run</span> <span class="t-name">6f1c9a</span> <span class="t-dim">suspended · exit 0</span>
 
-<span class="t-cmd">$ zuke resume 6f1c9a --signal testing-approved</span>
+<span class="t-cmd">$ zuke resume 6f1c9a \
+    --signal testing-approved</span>
 <span class="t-ok">✔</span> promoteToProd <span class="t-dim">succeeded — shipped to prod</span></pre>
         </div>
       </div>
@@ -1599,11 +1726,11 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
 <pre class="term"><span class="t-cmd">$ ./zuke ship --image api:1.8.0</span>
 <span class="t-ok">✔</span> rollout.stage          <span class="t-dim">candidate at 0%</span>
 <span class="t-ok">✔</span> rollout.step1.expose   <span class="t-dim">Exposure: 10%</span>
-<span class="t-ok">✔</span> rollout.step1.bake     <span class="t-dim">10m · 10 checks passed</span>
+<span class="t-ok">✔</span> rollout.step1.bake     <span class="t-dim">10m · 10 checks ok</span>
 <span class="t-ok">✔</span> rollout.step1.analyze  <span class="t-dim">probes 30/30</span>
 <span class="t-ok">✔</span> rollout.step2.expose   <span class="t-dim">Exposure: 25%</span>
-<span class="t-err">✘</span> rollout.step2.bake     <span class="t-err">error ratio 0.034 &gt; 0.01</span>
-<span class="t-info">↩</span> rollout.abort          <span class="t-dim">traffic back to stable</span>
+<span class="t-err">✘</span> rollout.step2.bake     <span class="t-err">errors 3.4% &gt; 1%</span>
+<span class="t-info">↩</span> rollout.abort          <span class="t-dim">back to stable</span>
 <span class="t-err">✘</span> run cancelled <span class="t-dim">· lock released</span></pre>
         </div>
       </div>
@@ -1845,6 +1972,8 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   /* hero terminal tabs (source ⇄ run) */
   .hero__code { overflow: hidden; }
   .hero__tabs { display: flex; gap: 4px; margin-left: 10px; }
+  /* keep the tabs clear of the copy button pinned at the bar's right end */
+  .hero__code .codecard__bar { padding-right: 44px; }
   .hero__tab {
     font-family: var(--font-mono);
     font-size: 0.76rem;
@@ -1866,7 +1995,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .hero__pane { animation: paneIn 0.35s ease both; }
   @keyframes paneIn { from { opacity: 0; } }
   .hero__pane[hidden] { display: none; }
-  .hero__pane .term { margin: 0; padding: 18px 20px; font-size: 0.78rem; }
+  .hero__pane .term { margin: 0; padding: 18px 20px; --fit-max: 0.78rem; --fit-pad: 40px; }
   @media (prefers-reduced-motion: reduce) {
     .hero__pane { animation: none; }
   }
@@ -1913,7 +2042,21 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     --panel: var(--term-raised);
   }
 
-  .codecard { overflow: hidden; box-shadow: var(--shadow-term); }
+  /* Code fits its card. Landing-page snippets are laid out to at most 44
+     columns, and the font shrinks (never grows) until 45 columns fit the
+     card: 27 = 45 columns x 0.6, the monospace advance in em. A line never
+     scrolls and never wraps mid-expression. --fit-pad is the horizontal
+     padding the text does not get; set it with the padding. */
+  .codecard {
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-term);
+    container-type: inline-size;
+    --fit-max: 0.82rem;
+  }
+  /* the single copy button sits in the title bar, not over the first line */
+  .codecard :global(.ccode) { position: static; }
+  .codecard :global(.ccode__btn) { top: 7px; right: 9px; width: 26px; height: 26px; }
   .codecard__bar {
     display: flex;
     align-items: center;
@@ -1932,16 +2075,19 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     font-size: 0.78rem;
     color: var(--text-faint);
   }
-  .codecard :global(pre.astro-code) {
+  .codecard :global(.ccode pre.astro-code) {
     border: 0 !important;
     border-radius: 0;
     margin: 0;
-    font-size: 0.82rem;
-    /* wrap long lines rather than scroll — no horizontal scrollbar on the
-       marketing mockups (docs keep normal code behavior). */
+    padding: 18px 20px;
+    --fit-pad: 40px;
+    font-size: min(var(--fit-max), calc((100cqi - var(--fit-pad)) / 27));
+    /* a safety net only: the fitted font means lines should never wrap */
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+  /* multi blocks keep a per-command button column at the end of each line */
+  .codecard :global(.ccode--multi pre.astro-code) { padding-right: 8px; --fit-pad: 50px; }
 
   /* section heads */
   .sec-head { text-align: center; max-width: 640px; margin: 0 auto 48px; }
@@ -2058,7 +2204,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     margin: 0;
     padding: 18px;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    --fit-max: 0.8rem;
+    --fit-pad: 36px;
+    font-size: min(var(--fit-max), calc((100cqi - var(--fit-pad)) / 27));
     line-height: 1.55;
     color: var(--text-dim);
     /* wrap, never scroll: a sideways scrollbar hides the end of the line */
@@ -2119,7 +2267,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     align-items: start;
   }
   .out-compose__demo > * { min-width: 0; }
-  .out-compose__demo :global(pre.astro-code) { border: 0 !important; border-radius: 0; margin: 0; font-size: 0.78rem; }
+  .out-compose__demo .codecard { --fit-max: 0.78rem; }
   @media (max-width: 860px) {
     .out-compose__demo { grid-template-columns: 1fr; }
   }
@@ -2617,12 +2765,14 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .suggest__bot { font-size: 0.84rem; font-weight: 600; color: var(--text); }
   .suggest__loc { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-faint); }
   .suggest__loc code { color: var(--cyan); }
-  .suggest__diff { padding: 4px 0; }
+  .suggest__diff { padding: 4px 0; container-type: inline-size; }
   .suggest__diff pre {
     margin: 0;
     padding: 12px 16px;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    --fit-max: 0.8rem;
+    --fit-pad: 32px;
+    font-size: min(var(--fit-max), calc((100cqi - var(--fit-pad)) / 27));
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -3126,7 +3276,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     .mcp__name { grid-area: 1 / 1; }
     .mcp__tag { grid-area: 1 / 2; justify-self: end; }
     .mcp__desc { grid-area: 2 / 1 / auto / span 2; }
-    .term, .hero__pane .term { font-size: 0.74rem; padding: 14px; }
+    .term, .hero__pane .term { --fit-max: 0.74rem; padding: 14px; --fit-pad: 28px; }
     .cat__head { flex-wrap: wrap; gap: 8px 14px; }
     .cat__rule { flex-basis: 100%; order: 3; }
     .cta { padding: 32px 18px; }
@@ -3143,5 +3293,19 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   }
   @media (max-width: 380px) {
     .hero__title { font-size: 2rem; }
+  }
+
+  @media (max-width: 420px) {
+    .hero__tabs { margin-left: 4px; gap: 2px; }
+    .hero__tab { padding: 4px 7px; font-size: 0.72rem; }
+  }
+  @media (max-width: 380px) {
+    /* the window dots are decoration; the tabs and the copy button are not */
+    .hero__code .codecard__dot { display: none; }
+    .hero__tabs { margin-left: 0; }
+  }
+  @media (max-width: 600px) {
+    .codecard :global(.ccode pre.astro-code) { padding: 14px; --fit-pad: 28px; }
+    .codecard :global(.ccode--multi pre.astro-code) { padding-right: 6px; --fit-pad: 42px; }
   }
 </style>

@@ -44,6 +44,7 @@ const codeHtml = lines
     border-radius: var(--radius);
     padding: 18px 20px;
     box-shadow: var(--shadow-term);
+    container-type: inline-size;
   }
   .copy__label {
     display: block;
@@ -58,7 +59,10 @@ const codeHtml = lines
     margin: 0;
     overflow-x: auto;
     font-family: var(--font-mono);
-    font-size: 0.9rem;
+    /* shrink (never grow) until 35 columns fit (the prompt included):
+       21 = 35 x 0.6 em, the monospace advance; 22px is the copy button.
+       Keep the landing page's install lines within that. */
+    font-size: min(0.9rem, calc((100cqi - 22px) / 21));
     line-height: 1.85;
     /* wrap long commands and comments rather than clip them on phones */
     white-space: pre-wrap;
@@ -77,9 +81,10 @@ const codeHtml = lines
     justify-content: center;
     flex: none;
     margin-left: auto;
-    padding-left: 14px;
+    padding-left: 8px;
     width: auto;
-    height: calc(0.9rem * 1.85); /* one line of .copy__pre */
+    font-size: inherit;
+    height: 1.85em; /* one line of .copy__pre */
     background: none;
     border: 0;
     color: var(--term-dim);
@@ -95,6 +100,9 @@ const codeHtml = lines
   :global(.copy__idone) { display: none; }
   :global(.copy__rowbtn.copied .copy__icopy) { display: none; }
   :global(.copy__rowbtn.copied .copy__idone) { display: inline-flex; }
+  @media (max-width: 600px) {
+    .copy { padding: 14px; }
+  }
 </style>
 
 <script>
