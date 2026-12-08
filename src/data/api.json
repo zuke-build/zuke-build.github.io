@@ -58282,6 +58282,29 @@
           ]
         },
         {
+          "name": "ApprovalSettings",
+          "kind": "class",
+          "doc": "Fluent settings for `Reviewer.approve`.",
+          "signature": "class ApprovalSettings",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "requestChanges",
+              "kind": "method",
+              "optional": false,
+              "signature": "requestChanges(enabled?: boolean): this",
+              "doc": "Also request changes while the review has open findings — any finding,\ngating or not — so the pull request shows \"changes requested\" until a\nclean review replaces it with an approval."
+            },
+            {
+              "name": "requestChanges_",
+              "kind": "method",
+              "optional": false,
+              "signature": "requestChanges_(): boolean",
+              "doc": "Whether `.requestChanges()` is set."
+            }
+          ]
+        },
+        {
           "name": "Assessment",
           "kind": "interface",
           "doc": "The structured result of a review.",
@@ -59359,6 +59382,13 @@
               "optional": false,
               "signature": "reactions(enabled: boolean): this",
               "doc": "Whether the reviewer reacts on the pull request to show its progress (on\nby default, whenever `.comment()` is set). On the description: 👀 while\nit runs, then 👍 when it passes clean, 🎉 when it passes clean where the\nprevious run failed, 🤏 when it has findings under the failing threshold\n(😕 on GitHub, whose reaction set has no 🤏), 👎 when it fails. On the\ncomment that started a comment-started run: 👍 as it starts, 😕 when the\nrun could not review. On a trusted maintainer's reply: 👀 once read, ❤️\nwhen it decided a finding. The reviewers on one pull request share the\nreactions, so the verdict shown is the worst of a run's. GitHub and\nGitLab have the reactions; on Azure DevOps and Bitbucket this is a no-op.\n`false` turns all of it off, as does `.quiet()`, under which the reviewer\ndoes not speak on the pull request."
+            },
+            {
+              "name": "approve",
+              "kind": "method",
+              "optional": false,
+              "signature": "approve(configure?: Configure<ApprovalSettings>): this",
+              "doc": "Submit a review decision on the pull request as the comment token: approve\nit when the review is clean, and withdraw that approval when a later run\nis not. Clean means the whole diff reviewed (nothing truncated, no changed\nfile left out by the globs), a gate that passed, and no finding left open\nor accepted by a maintainer — an accepted finding is a known issue kept on\npurpose, so a person approves. A finding fixed, refuted, or dismissed on\na rebuttal is resolved. With `.requestChanges()` in `configure`, also\nrequest changes while findings are open; the next review with nothing\nopen lifts the request, and replaces it with an approval when it can.\n\nThe decision is the run's: in a panel (see {@link comment}) it covers\nevery member once any of them sets this, approves only when every member\nis clean, and requests changes for any member's open finding. It is pinned\nto the head behind the pull request's merge commit and submitted only\nwhile that commit is still the head; approvals on older commits are\nwithdrawn as each run starts. A literal `.diff((d) => d.text(...))` never\ndecides. Needs `.comment()`. GitHub only for now; elsewhere it warns and\ndoes nothing. Best-effort: a decision that does not go through is never a\nfailed review; the review comment says why, under its verdict."
             },
             {
               "name": "badge",
