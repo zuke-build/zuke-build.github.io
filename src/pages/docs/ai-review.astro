@@ -6,6 +6,7 @@ const toc = [
   { id: "plug-in", label: "How it plugs in" },
   { id: "reviewers", label: "The reviewers" },
   { id: "providers", label: "Providers & credentials" },
+  { id: "subscription", label: "On a Claude subscription" },
   { id: "gate", label: "Choosing the gate" },
   { id: "grounding", label: "Grounding the review" },
   { id: "verify", label: "Adversarial verification" },
@@ -18,6 +19,16 @@ const toc = [
   { id: "tokens", label: "Token usage" },
   { id: "workflow", label: "Generating the workflow" },
 ];
+
+const subscriptionSnippet = `claudeToken = parameter("Claude subscription token").secret()
+  .env("CLAUDE_CODE_OAUTH_TOKEN");
+review = securityReviewer((r) =>
+  r.provider("claude-code").apiKey(this.claudeToken).effort("high")
+);`;
+
+const fallbackSnippet = `r.provider("claude-code").apiKey(this.claudeToken)
+  .fallback((f) => f.provider("openai").apiKey(this.openaiKey))
+  .skipIfKeyMissing(); // skips only when neither key is set`;
 
 const retrySnippet = `// Retries are on by default — three attempts, exponential backoff,
 // Retry-After honoured, 60s per-attempt timeout. Override only if needed:
@@ -210,13 +221,45 @@ const a11y = genericReviewer((r) =>
 
   <h2 id="providers">Providers &amp; credentials</h2>
   <p>
-    <code>.provider("claude" | "openai" | "gemini")</code> and
+    <code>.provider("claude" | "openai" | "gemini" | "claude-code")</code> and
     <code>.apiKey(...)</code> are the only required calls. The key is read from a
     <code>parameter().secret()</code> — so Zuke masks it in CI output — or a
-    literal string. Defaults: Claude <code>claude-opus-4-8</code>, plus a sane
+    literal string. Defaults: Claude <code>claude-opus-5-5</code>, plus a sane
     default model for OpenAI and Gemini; override with <code>.model(...)</code>
     and trade cost for depth with <code>.effort(...)</code>.
   </p>
+
+  <h3 id="subscription">On a Claude subscription: <code>claude-code</code></h3>
+  <p>
+    Already paying for Claude? <code>.provider("claude-code")</code> runs the
+    review on a <strong>Claude subscription</strong> (Pro, Max, Team or
+    Enterprise) instead of API credits. Its key is the subscription's long-lived
+    token from <code>claude setup-token</code>, conventionally the
+    <code>CLAUDE_CODE_OAUTH_TOKEN</code> secret:
+  </p>
+  <CopyCode code={subscriptionSnippet} lang="ts" />
+  <p>
+    That token is for Claude Code itself, not the Messages API, so this provider
+    runs the Claude Code CLI (<code>claude --print</code>) and makes the same
+    review the HTTP providers make, against the same enforced schema. The model
+    gets no tools, and none of the checkout's <code>CLAUDE.md</code>, hooks,
+    skills, plugins or MCP servers load, so a pull request cannot reach the
+    reviewer through the repository it changes. The diff goes on stdin and the
+    token in the environment, never on the command line. An
+    <code>ANTHROPIC_API_KEY</code> in the job is blanked for the call, so it
+    cannot turn a subscription review into an API-billed one, and the job's
+    other credentials are withheld too. You don't install anything: the reviewer
+    downloads the pinned Claude Code release and checks its SHA-256 before
+    running it.
+  </p>
+  <p>
+    Reviews count against the subscription's usage limits, and a call that hits
+    one fails. So give such a reviewer a <code>.fallback(...)</code>: when the
+    subscription can't answer (its token is missing, or the call fails), the
+    review goes to an API provider instead, and the report names which one did
+    the review and why.
+  </p>
+  <CopyCode code={fallbackSnippet} lang="ts" />
 
   <h2 id="gate">Choosing the gate</h2>
   <p>
