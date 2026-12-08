@@ -2061,8 +2061,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     font-size: 0.8rem;
     line-height: 1.55;
     color: var(--text-dim);
-    overflow-x: auto;
-    white-space: pre;
+    /* wrap, never scroll: a sideways scrollbar hides the end of the line */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     tab-size: 2;
   }
   .term .t-cmd { color: var(--text-faint); }
@@ -2623,8 +2624,8 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     font-family: var(--font-mono);
     font-size: 0.8rem;
     line-height: 1.6;
-    overflow-x: auto;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .suggest__diff .d-del { display: block; color: #ff9aa2; background: rgba(240, 97, 109, 0.08); }
   .suggest__diff .d-add { display: block; color: #7ee2b0; background: rgba(65, 209, 138, 0.10); }

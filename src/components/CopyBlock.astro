@@ -60,13 +60,16 @@ const codeHtml = lines
     font-family: var(--font-mono);
     font-size: 0.9rem;
     line-height: 1.85;
+    /* wrap long commands and comments rather than clip them on phones */
+    white-space: pre-wrap;
   }
   /* rows are injected via set:html, so Astro's scoping can't reach them:
      these must be :global to apply. */
   :global(.copy__row) { display: block; }
-  :global(.copy__cmd) { display: flex; align-items: center; color: var(--term-ink); }
+  :global(.copy__cmd) { display: flex; align-items: flex-start; color: var(--term-ink); }
   :global(.copy__prompt) { color: var(--term-accent); user-select: none; margin-right: 6px; }
-  :global(.copy__text) { white-space: pre; }
+  /* a wrapped command keeps its hanging indent after the prompt */
+  :global(.copy__text) { white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere; }
   :global(.copy__comment) { color: var(--term-faint); }
   :global(.copy__rowbtn) {
     display: inline-flex;
@@ -76,7 +79,7 @@ const codeHtml = lines
     margin-left: auto;
     padding-left: 14px;
     width: auto;
-    height: 22px;
+    height: calc(0.9rem * 1.85); /* one line of .copy__pre */
     background: none;
     border: 0;
     color: var(--term-dim);
