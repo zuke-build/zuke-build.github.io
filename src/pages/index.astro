@@ -580,7 +580,6 @@ const distBadges = [
   { alt: "License: MIT", href: "https://github.com/zuke-build/zuke/blob/master/LICENSE", src: "https://img.shields.io/badge/license-MIT-yellow.svg" },
 ];
 const trustBadges = [
-  { alt: "OpenSSF Scorecard", href: "https://scorecard.dev/viewer/?uri=github.com/zuke-build/zuke", src: "https://api.scorecard.dev/projects/github.com/zuke-build/zuke/badge" },
   { alt: "OpenSSF Best Practices", href: "https://www.bestpractices.dev/projects/14036", src: "https://www.bestpractices.dev/projects/14036/badge" },
   { alt: "CI", href: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml", src: "https://github.com/zuke-build/zuke/actions/workflows/ci.yml/badge.svg" },
   { alt: "Coverage", href: "https://codecov.io/gh/zuke-build/zuke", src: "https://codecov.io/gh/zuke-build/zuke/branch/master/graph/badge.svg" },
@@ -2747,7 +2746,10 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   /* in a panel the text always leads and the visual follows */
   .tabs__panel .cd-grid { margin-top: 0; }
   .tabs__panel .cd-grid--rev .cd-visual { order: 2; }
-  .tabs__panel .shell-grid { grid-template-columns: 0.95fr 1.05fr; }
+  /* wide screens only: this selector outranks the 940px collapse below */
+  @media (min-width: 941px) {
+    .tabs__panel .shell-grid { grid-template-columns: 0.95fr 1.05fr; }
+  }
   .tabs__panel .shell-grid .codecard { order: 2; }
   .tabs__panel .out-compose { margin-top: 0; padding-top: 0; border-top: 0; }
   @media (prefers-reduced-motion: reduce) {
