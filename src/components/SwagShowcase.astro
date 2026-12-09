@@ -1,0 +1,119 @@
+---
+// The swag section: product cards linking into the Zuke shop. Each card shows
+// the shop's photo, hotlinked; under it sits a drawing of the garment with the
+// real logo, which shows if the photo cannot load (the photo removes itself).
+import { Image } from "astro:assets";
+import logoWhite from "../assets/logo-white.png";
+import logoColor from "../assets/logo.png";
+import { swagItems, shopUrl } from "../data/swag.ts";
+
+const tee = "M62 32 L86 22 Q100 36 114 22 L138 32 L176 58 L158 88 L142 77 L142 180 L58 180 L58 77 L42 88 L24 58 Z";
+const hoodie = "M72 44 Q100 4 128 44 L150 52 L178 152 L158 158 L144 98 L144 182 L56 182 L56 98 L42 158 L22 152 L50 52 Z";
+---
+
+<div class="swag2" data-reveal>
+  <div class="swag2__copy">
+    <span class="eyebrow">Zuke swag</span>
+    <h2>Wear the build.</h2>
+    <p class="lead">Tees, hoodies and more, for people who'd rather type than YAML.</p>
+    <a class="btn btn-primary" href={shopUrl} target="_blank" rel="noopener noreferrer">Visit the shop →</a>
+  </div>
+  <ul class="swag2__items">
+    {swagItems.map((item) => (
+      <li class="swag2__item">
+        <a href={item.href} target="_blank" rel="noopener noreferrer">
+          <span class="swag2__tile" style={`--fabric:${item.fabric}`}>
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <path d={item.garment === "tee" ? tee : hoodie} class="swag2__garment" />
+              {item.garment === "hoodie" && <path d="M100 52 L100 182" class="swag2__seam" />}
+            </svg>
+            <Image src={item.logo === "white" ? logoWhite : logoColor} alt="" width={160}
+              class:list={["swag2__print", `swag2__print--${item.garment}`]} />
+            <img class="swag2__photo" src={item.photo} alt={`${item.name}, ${item.kind}`}
+              width="600" height="600" loading="lazy" decoding="async"
+              referrerpolicy="no-referrer" onerror="this.remove()" />
+          </span>
+          <span class="swag2__name">{item.name}</span>
+          <span class="swag2__meta">{item.kind}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .swag2 {
+    display: grid;
+    gap: 28px;
+    padding: clamp(24px, 4vw, 40px);
+    border: 1px solid color-mix(in oklch, var(--accent) 30%, var(--border));
+    border-radius: var(--radius-lg, 16px);
+    background: color-mix(in oklch, var(--accent) 6%, var(--panel));
+  }
+  .swag2__copy h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); margin: 6px 0 10px; }
+  .swag2__copy .lead { max-width: 46ch; margin-bottom: 18px; }
+  .swag2__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .swag2__item a {
+    display: grid;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .swag2__tile {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: radial-gradient(circle at 50% 40%, var(--bg-raised), var(--bg) 75%);
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.25s ease;
+  }
+  .swag2__item a:hover .swag2__tile { border-color: var(--accent); transform: translateY(-3px); }
+  .swag2__tile svg { position: absolute; inset: 8%; width: 84%; height: 84%; }
+  .swag2__garment {
+    fill: var(--fabric);
+    stroke: color-mix(in oklch, var(--ink) 22%, transparent);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .swag2__seam { stroke: color-mix(in oklch, var(--ink) 30%, transparent); stroke-width: 1.4; }
+  .swag2__print {
+    position: absolute;
+    left: 50%;
+    width: 30%;
+    height: auto;
+    translate: -50% 0;
+  }
+  .swag2__print--tee { top: 37%; }
+  .swag2__print--hoodie { top: 42%; width: 26%; }
+  .swag2__name { font-weight: 600; color: var(--ink); font-size: 0.95rem; }
+  .swag2__meta {
+    font-size: 0.84rem;
+    color: var(--text-dim);
+  }
+  .swag2__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+  }
+
+  @media (max-width: 940px) {
+    .swag2__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .swag2 { padding: 22px 16px; }
+    .swag2__items { gap: 12px; }
+  }
+</style>
