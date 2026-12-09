@@ -58,14 +58,16 @@ const copyText = copy ??
     height: 30px;
     background: var(--term-bg);
     border: 1px solid var(--term-border);
-    color: var(--term-dim);
+    color: var(--term-faint);
     border-radius: var(--radius-sm);
     cursor: pointer;
-    opacity: 0.65;
-    transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    /* solid, with a short fade to its left: code scrolled under the button
+       disappears behind it instead of showing through */
+    box-shadow: -10px 0 8px -2px var(--term-bg);
+    transition: color 0.15s ease, border-color 0.15s ease;
   }
   .ccode:hover .ccode__btn,
-  .ccode__btn:focus-visible { opacity: 1; }
+  .ccode__btn:focus-visible { color: var(--term-ink); }
   .ccode__btn:hover { border-color: var(--term-accent); color: var(--term-ink); }
   .ccode__btn.copied { border-color: var(--term-ok); color: var(--term-ok); opacity: 1; }
   /* say it in words too: the icon swap alone is easy to miss */

@@ -449,7 +449,76 @@ const currentLabel = current?.label ?? title;
     .docs__main :global(.note) { padding: 12px 14px; }
     .docs__main :global(ul), .docs__main :global(ol) { padding-left: 20px; }
   }
+
+  /* ---- phones: a table becomes one card per row ------------ */
+  /* Each cell carries its column's header (set by the script below), so a
+     row reads as a labelled card instead of a table squeezed sideways.
+     Without the script the table keeps scrolling on its own. */
+  @media (max-width: 600px) {
+    .docs__main :global(table.is-stacked) {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      overflow: visible;
+      border: 0;
+    }
+    .docs__main :global(table.is-stacked thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .docs__main :global(table.is-stacked tbody),
+    .docs__main :global(table.is-stacked tr) { display: block; }
+    .docs__main :global(table.is-stacked tr) {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-raised);
+      padding: 10px 14px;
+      margin: 0 0 10px;
+    }
+    .docs__main :global(table.is-stacked :is(td, th)) {
+      display: block;
+      padding: 5px 0;
+      border: 0;
+      text-align: left;
+    }
+    .docs__main :global(table.is-stacked tr > :first-child) {
+      color: var(--text);
+      font-weight: 600;
+      padding-top: 2px;
+    }
+    .docs__main :global(table.is-stacked [data-label]::before) {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 1px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+    }
+    /* in a card there is room to wrap, so code may break again */
+    .docs__main :global(table.is-stacked tr > * code) { white-space: normal; overflow-wrap: anywhere; }
+  }
 </style>
+
+<script>
+  // Label every cell with its column header, for the stacked phone layout.
+  // A table with no header row keeps its plain layout.
+  for (const table of document.querySelectorAll<HTMLTableElement>(".docs__main table")) {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent?.trim() ?? "");
+    if (heads.length < 2) continue;
+    for (const row of table.querySelectorAll("tbody tr")) {
+      [...row.children].forEach((cell, i) => {
+        if (i > 0 && heads[i]) cell.setAttribute("data-label", heads[i]);
+      });
+    }
+    table.classList.add("is-stacked");
+  }
+</script>
 
 <script>
   // Compact-screen menu: toggle the overlay panel, close it on outside
