@@ -4,6 +4,7 @@ import DagDiagram from "../components/DagDiagram.astro";
 import RenameDemo from "../components/RenameDemo.astro";
 import CopyBlock from "../components/CopyBlock.astro";
 import CopyCode from "../components/CopyCode.astro";
+import SwagShowcase from "../components/SwagShowcase.astro";
 import { Code } from "astro:components";
 import { distBadges, trustBadges, readBadge } from "../data/badges.ts";
 import { toolGroups, corePackages, packageCount } from "../data/tools.ts";
@@ -2218,23 +2219,7 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   <!-- ░░ SWAG ░░ -->
   <section class="section sec-swag" id="swag">
     <div class="container">
-      <div class="swag panel" data-reveal>
-        <div class="swag__copy">
-          <span class="eyebrow">Zuke swag</span>
-          <h2>Wear the build.</h2>
-          <p class="lead">
-            Zuke apparel and accessories, for people who'd rather type than YAML.
-          </p>
-        </div>
-        <a
-          class="btn btn-primary swag__btn"
-          href="https://totollyshop.myspreadshop.net/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Visit the shop →
-        </a>
-      </div>
+      <SwagShowcase />
     </div>
   </section>
 
@@ -3616,22 +3601,9 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
   .cta :global(.copy ~ .copy) { margin-top: 12px; }
   .cta__btns { display: flex; gap: 14px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
 
-  /* swag — a single announcement band: copy on the left, one action on the
-     right, sharing the CTA's accent-tinted panel so the two read as a pair. */
+  /* swag — the cards live in SwagShowcase; the section only trims its gap
+     to the CTA below. */
   .sec-swag { padding-bottom: 0; }
-  .swag {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-    padding: clamp(28px, 4vw, 44px);
-    background: color-mix(in oklch, var(--accent) 7%, var(--panel));
-    border-color: color-mix(in oklch, var(--accent) 30%, var(--border));
-  }
-  .swag__copy { min-width: 0; }
-  .swag h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); margin-bottom: 10px; }
-  .swag .lead { max-width: 54ch; }
-  .swag__btn { flex: none; }
 
   /* let grid children shrink so wide code/SVG scroll internally
      instead of forcing the column (and page) wider than the viewport */
@@ -3677,8 +3649,6 @@ run:promoteToProd   <span class="t-name">carol</span>    <span class="t-err">den
     .cat__head { flex-wrap: wrap; gap: 8px 14px; }
     .cat__rule { flex-basis: 100%; order: 3; }
     .cta { padding: 32px 18px; }
-    .swag { flex-direction: column; align-items: stretch; padding: 28px 18px; }
-    .swag__btn { justify-content: center; }
     .cta__btns .btn { flex: 1 1 auto; justify-content: center; }
     /* stacked on phones: a lone wrapped item with a dangling dot reads as a mistake */
     .hero__strip { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 0.78rem; margin-top: 44px; }
