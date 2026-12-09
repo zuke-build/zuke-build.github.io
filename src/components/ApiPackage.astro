@@ -215,7 +215,8 @@ const toc = [
     margin-top: 12px;
     max-width: 82ch;
   }
-  .symcard__doc :global(p) { color: var(--text-dim); margin: 0 0 10px; }
+  /* a long URL or dotted path in a doc string breaks instead of widening the page */
+  .symcard__doc :global(p) { color: var(--text-dim); margin: 0 0 10px; overflow-wrap: anywhere; }
   .symcard__doc :global(p.doc-lead) { color: var(--ink); font-size: 1rem; }
   .symcard__doc :global(p:last-child) { margin-bottom: 0; }
   .symcard__doc :global(code) {
@@ -272,6 +273,7 @@ const toc = [
   .member__sig strong { color: var(--ink); font-weight: 700; }
   .symcard .member__doc {
     margin: 4px 0 0;
+    overflow-wrap: anywhere;
     color: var(--text-dim);
     font-size: 0.92rem;
     line-height: 1.55;

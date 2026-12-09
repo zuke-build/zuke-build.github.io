@@ -61,8 +61,9 @@ const codeHtml = lines
     font-family: var(--font-mono);
     /* shrink (never grow) until 35 columns fit (the prompt included):
        21 = 35 x 0.6 em, the monospace advance; 22px is the copy button.
-       Keep the landing page's install lines within that. */
-    font-size: min(0.9rem, calc((100cqi - 22px) / 21));
+       Keep the landing page's install lines within that. Never below
+       11.5px: on the narrowest phones a long command wraps instead. */
+    font-size: clamp(11.5px, calc((100cqi - 22px) / 21), 0.9rem);
     line-height: 1.85;
     /* wrap long commands and comments rather than clip them on phones */
     white-space: pre-wrap;
