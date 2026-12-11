@@ -3286,7 +3286,7 @@
         {
           "name": "defaultMcpAuthorize",
           "kind": "function",
-          "doc": "The shipped default policy.\n\n| Call | Needs |\n| --- | --- |\n| `list_*` / `show_*` / `describe_*` | `read` |\n| `run:<target>` | `run`, **and** the target's `requiresRole` when it declares one |\n| a run-scoped mutation | the run's initiator, or `operator` |\n| a sweep over every run | `operator` |\n\nA run whose initiator is a **service** may be steered by any caller holding\n`run`: a scheduler's run has no person to ask, and treating the scheduler as\nits owner would mean nobody could intervene. Documented, and overridable by\n`Build.mcpAuthorize`.",
+          "doc": "The shipped default policy.\n\n| Call | Needs |\n| --- | --- |\n| `list_*` / `show_*` / `describe_*` / `graph` / `wait_run` | `read` |\n| `run:<target>` | `run`, **and** the target's `requiresRole` when it declares one |\n| a run-scoped mutation | the run's initiator, or `operator` |\n| a sweep over every run | `operator` |\n\nA run whose initiator is a **service** may be steered by any caller holding\n`run`: a scheduler's run has no person to ask, and treating the scheduler as\nits owner would mean nobody could intervene. Documented, and overridable by\n`Build.mcpAuthorize`.",
           "signature": "function defaultMcpAuthorize(identity: McpIdentity, call: McpCall): McpAuthorization",
           "deprecated": false
         },
@@ -6044,6 +6044,13 @@
               "optional": true,
               "signature": "request?: Request",
               "doc": "The HTTP request the caller arrived on, when it did — so an authenticator\ncan read its method and URL, not just its headers. Absent on the stdio\ntransport, which has no request.\n\nIts **body is deliberately empty**: the body belongs to the transport, which\nreads it once to parse the JSON-RPC message, and a credential never lives\nthere. Everything else — method, URL, headers — is the real request's."
+            },
+            {
+              "name": "signal",
+              "kind": "property",
+              "optional": true,
+              "signature": "signal?: AbortSignal",
+              "doc": "Aborts when the caller is gone: the stdio input ended, the HTTP server is\nshutting down, or the HTTP client went away where the runtime reports it.\nA long call, such as `wait_run`, stops waiting when it aborts."
             }
           ]
         },
