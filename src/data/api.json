@@ -8497,6 +8497,13 @@
               "doc": "Ask `question` with a ` [y/N]` hint and return whether the answer was `y`\nor `yes` (any case). Anything else, and the end of input, is `false`. When\nstdin is not a terminal nothing is asked and the answer is `false`, on\nevery runtime, so piped input is never taken as consent. The question is\nshown as given."
             },
             {
+              "name": "prompt",
+              "kind": "method",
+              "optional": false,
+              "signature": "prompt(message: string): string | null",
+              "doc": "Show `message` and return the line typed in answer, without its line\nbreak; `null` when stdin ends first. When stdin is not a terminal nothing\nis shown or read and the answer is `null`, on every runtime, so a piped or\nclosed stdin never blocks and is never taken as an answer. Works on Node,\nwhich has no global `prompt`, as well as Deno. The message is shown as\ngiven."
+            },
+            {
               "name": "exit",
               "kind": "method",
               "optional": false,
@@ -54861,7 +54868,7 @@
         {
           "name": "defaultPrompter",
           "kind": "variable",
-          "doc": "The real {@link Prompter}, backed by Deno's `prompt`/`confirm`.",
+          "doc": "The real {@link Prompter}, backed by core's `RuntimeTasks.prompt` and\n`RuntimeTasks.confirm`, which read the terminal on Node as well as Deno.",
           "signature": "const defaultPrompter: Prompter",
           "deprecated": false
         },
