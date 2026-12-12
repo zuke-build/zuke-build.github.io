@@ -2430,6 +2430,20 @@
               "doc": "Which pull-request activity types fire the pipeline, on top of the branch\nfilter — GitHub's default is `opened`, `synchronize`, `reopened`. Add\n`edited` when a gate reads the pull request's own description, since editing\nit changes what a check should see without pushing a commit. GitHub only."
             },
             {
+              "name": "pullRequestTarget",
+              "kind": "property",
+              "optional": true,
+              "signature": "pullRequestTarget?: string[]",
+              "doc": "Base branches whose pull requests trigger the pipeline through\n`pull_request_target`: the run uses the **base** branch's workflow and\ncheckout, never the pull request's, and holds the repository's secrets —\nfor a fork's pull request too. A job behind it must never execute the pull\nrequest's code; read it as data, and gate the job on the head repository\nwhen it must not run for forks. An empty array means every branch; omit\nthe field to disable the trigger. GitHub only."
+            },
+            {
+              "name": "pullRequestTargetTypes",
+              "kind": "property",
+              "optional": true,
+              "signature": "pullRequestTargetTypes?: string[]",
+              "doc": "Which pull-request activity types fire the {@link pullRequestTarget}\ntrigger — GitHub's default is `opened`, `synchronize`, `reopened`. GitHub\nonly."
+            },
+            {
               "name": "manual",
               "kind": "property",
               "optional": true,
@@ -58276,6 +58290,13 @@
               "optional": true,
               "signature": "command?: Configure<ReviewCommandSettings>",
               "doc": "Refine the job that runs the review on demand when a maintainer comments\na command on a pull request — any pull request, a fork's included. The\njob is generated whenever a reviewer takes commands, with that reviewer's\nmention, so this is only needed to change who may start a run, the\nsecrets the job holds, or the command text. GitHub only; see\n{@link ReviewCommandSettings} for the job it adds and the gate it runs\nbehind.\n\n```ts\naiReviewWorkflow({\n  reviewers: [this.security],\n  secrets: [\"ZUKE_BUILD_APP_ID\", \"ZUKE_BUILD_APP_KEY\"],\n  egress: \"block\",\n  allowedEndpoints: [\"dl.deno.land:443\", \"jsr.io:443\", \"api.github.com:443\"],\n  command: (c) => c.text(\"@zuke-build review\"),\n});\n```"
+            },
+            {
+              "name": "push",
+              "kind": "property",
+              "optional": true,
+              "signature": "push?: ReviewPushMode",
+              "doc": "Which code the review a push starts runs — see {@link ReviewPushMode}.\nDefaults to `\"untrusted\"`, the pull request's own checkout. GitHub only.\n\n`\"trusted\"` makes the push-started review the one that can approve. It\nlistens on `pull_request_target` (opened, synchronize, reopened,\nready_for_review) and runs only for a pull request whose head is a branch\nof this repository. It checks out the base branch — never the pull\nrequest's head — runs that build, and reviews the pull request as data\nthrough `ZUKE_REVIEW_PR`, exactly as the command's review does; so\n{@link fetchBase} and {@link baseBranch} do not apply to it. It holds the\ncommand's secrets too, the App key `.approve(...)` needs included. A fork's\npull request gets no push review; a maintainer's command reviews it.\n\nIt approves only when the command would admit both the pull request's\nauthor and everyone who pushed to its branch: the same\n{@link ReviewCommandSettings.role} and\n{@link ReviewCommandSettings.users}, `\"write\"` without a command. For\nanyone else, a bot included, the review still runs and reports, and the\napproval waits for a command from someone the command admits.\n\nIt also makes a command's review the newest-wins run: an admitted command\nthat arrives while a review of the pull request is running or queued\ncancels that review instead of queueing a second model run behind it, and\na push still cancels whatever review is in flight. The commenter is\nchecked in a job of its own first, outside the concurrency group, so a\nrefused command cancels nothing.\n\n```ts\naiReviewWorkflow({\n  reviewers: [this.security],\n  push: \"trusted\",\n  command: (c) => c.secrets(this.appId, this.appKey),\n});\n```"
             }
           ]
         },
@@ -59176,7 +59197,7 @@
               "kind": "method",
               "optional": false,
               "signature": "secrets(...secrets: ReviewSecret[]): this",
-              "doc": "Pass these repository secrets to the command's review step as env vars —\nthe build's parameters, whose env names the workflow reads off them, or\nplain names. Only the command's review job receives them; the\n`pull_request` job is unchanged. Secrets both jobs should hold go on\n{@link AiReviewWorkflowSpec.secrets} instead.\n\nA command that adds a secret the `pull_request` job lacks reviews in its\nown job on every pull request, and that job holds no `actions: write`.\nOnly when every secret it names is also on the `pull_request` job does it\nre-run that job's review: the re-run would otherwise drop what the secret\nenables. Then the commenter check and the re-run get a job of their own,\n`commandPreflight`, the only one granted `actions: write`, and it holds\nthe workflow token alone, none of these secrets. GitHub grants\npermissions per job, so the review job that holds them, `commandReview`,\nruns after it without that scope."
+              "doc": "Pass these repository secrets to the command's review step as env vars —\nthe build's parameters, whose env names the workflow reads off them, or\nplain names. Only the command's review job receives them; the\n`pull_request` job is unchanged. Secrets both jobs should hold go on\n{@link AiReviewWorkflowSpec.secrets} instead. With\n{@link AiReviewWorkflowSpec.push} set to `\"trusted\"` the push job runs the\nbase branch's code, not the pull request's, and receives these too.\n\nA command that adds a secret the `pull_request` job lacks reviews in its\nown job on every pull request, and that job holds no `actions: write`.\nOnly when every secret it names is also on the `pull_request` job does it\nre-run that job's review: the re-run would otherwise drop what the secret\nenables. Then the commenter check and the re-run get a job of their own,\n`commandPreflight`, the only one granted `actions: write`, and it holds\nthe workflow token alone, none of these secrets. GitHub grants\npermissions per job, so the review job that holds them, `commandReview`,\nruns after it without that scope."
             },
             {
               "name": "role",
@@ -59545,6 +59566,13 @@
               "doc": "A name for diagnostics — `\"<assessment> review\"`."
             }
           ]
+        },
+        {
+          "name": "ReviewPushMode",
+          "kind": "typeAlias",
+          "doc": "Which code the GitHub review a push starts runs, set by\n{@link AiReviewWorkflowSpec.push}:\n\n  - `\"untrusted\"` (the default) — a `pull_request` job that runs the pull\n    request's own checkout and build. It holds the reviewers' keys and\n    {@link AiReviewWorkflowSpec.secrets}, never the command's own secrets,\n    so it cannot hold a GitHub App key and cannot approve.\n  - `\"trusted\"` — a `pull_request_target` job that runs the base branch's\n    checkout and build, never the pull request's, reviews the pull request\n    as data through `ZUKE_REVIEW_PR`, and holds the same secrets as the\n    command's review job, so a reviewer's `.approve(...)` applies on push.\n    Same-repository pull requests only: a fork's is never reviewed on push.",
+          "signature": "type ReviewPushMode = untrusted | trusted",
+          "deprecated": false
         },
         {
           "name": "ReviewSecret",
