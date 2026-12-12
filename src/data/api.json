@@ -54875,9 +54875,25 @@
         {
           "name": "BuildRunner",
           "kind": "typeAlias",
-          "doc": "Runs `program <args>` from `root` — Deno when `program` is omitted,\n{@link NODE} for a build file on Node, else the program at that path (this\nbinary, to run its built-in engine) — and resolves to its exit code: the\ninjectable subprocess seam, so the forwarding is testable without a build.\n`env` adds variables to the environment the child inherits.",
+          "doc": "Runs `program <args>` from `root` — Deno when `program` is omitted,\n{@link NODE} for a build file on Node, else the program at that path (this\nbinary, to run its built-in engine) — and resolves to its exit code: the\ninjectable subprocess seam, so the forwarding is testable without a build.\n`env` adds variables to the environment the child inherits, and `options`\nsays how the build is run.",
           "signature": "type BuildRunner = unknown",
           "deprecated": false
+        },
+        {
+          "name": "BuildRunOptions",
+          "kind": "interface",
+          "doc": "How a {@link BuildRunner} runs a build.",
+          "signature": "interface BuildRunOptions",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "dependencies",
+              "kind": "property",
+              "optional": true,
+              "signature": "dependencies?: current | as they are",
+              "doc": "What a build on Node needs of its dependencies: `current`, the default,\ninstalls them first when they are missing or out of date; `as they are`\nruns it with what is there, for a command that only asks about the build,\nand waits for no other install."
+            }
+          ]
         },
         {
           "name": "defaultPrompter",
@@ -55132,7 +55148,14 @@
               "kind": "method",
               "optional": false,
               "signature": "npm(npmArgs: string[], cwd: string): Promise<number>",
-              "doc": "Run `npm <npmArgs>` in `cwd`, a Node project's root, returning its exit\ncode."
+              "doc": "Run `npm <npmArgs>` in `cwd`, a Node project's root, returning its exit\ncode. It changes `node_modules`, so it waits for another install there."
+            },
+            {
+              "name": "npmLockOnly",
+              "kind": "method",
+              "optional": true,
+              "signature": "npmLockOnly?(npmArgs: string[], cwd: string): Promise<number>",
+              "doc": "Run `npm <npmArgs>` as {@link ProjectHost.npm} does, for arguments that\nwrite the lockfile alone. It touches no `node_modules`, so it waits for no\ninstall: `zuke relock` has emptied the lockfile by the time it runs this,\nand must not leave it so. A host without it runs {@link ProjectHost.npm}."
             },
             {
               "name": "denoVersion",
