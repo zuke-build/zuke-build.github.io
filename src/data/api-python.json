@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "zuke@1.11.1",
+  "generated": "zuke@1.12.0",
   "packages": [
     {
       "name": "zuke",
@@ -3635,6 +3635,418 @@
               "optional": false,
               "signature": "short() -> Self",
               "doc": "Print only the plugin's version number (`--short`)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zuke.tools.astro",
+      "dir": "astro",
+      "summary": "`@zuke/astro` 1.1.0: `@zuke/astro` — typed `AstroTasks` wrappers for the Astro CLI ([astro.build](https://astro.build)), for use in Zuke builds.",
+      "symbols": [
+        {
+          "name": "AstroAddSettings",
+          "kind": "class",
+          "doc": "Settings for `astro add` (install and configure integrations).",
+          "signature": "class AstroAddSettings(AstroSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "integrations",
+              "kind": "method",
+              "optional": false,
+              "signature": "integrations(name: str, *more: str) -> Self",
+              "doc": "The integrations to add, e.g. `react` or `@astrojs/tailwind` (positional).\nCalls accumulate; at least one is required."
+            },
+            {
+              "name": "yes",
+              "kind": "method",
+              "optional": false,
+              "signature": "yes() -> Self",
+              "doc": "Accept every prompt (`--yes`) — a build has no one to answer them, so\nwithout it the command waits on stdin."
+            }
+          ]
+        },
+        {
+          "name": "AstroBuildSettings",
+          "kind": "class",
+          "doc": "Settings for `astro build` (build the site for deployment).",
+          "signature": "class AstroBuildSettings(AstroProjectSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "dev_output",
+              "kind": "method",
+              "optional": false,
+              "signature": "dev_output() -> Self",
+              "doc": "Build with development-mode output, for debugging (`--devOutput`)."
+            },
+            {
+              "name": "timings",
+              "kind": "method",
+              "optional": false,
+              "signature": "timings() -> Self",
+              "doc": "Print a summary of where the build spent its time (`--timings`)."
+            }
+          ]
+        },
+        {
+          "name": "AstroCheckSettings",
+          "kind": "class",
+          "doc": "Settings for `astro check` (diagnostics, type checking included).",
+          "signature": "class AstroCheckSettings(AstroSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "watch",
+              "kind": "method",
+              "optional": false,
+              "signature": "watch() -> Self",
+              "doc": "Keep checking as files change (`--watch`)."
+            },
+            {
+              "name": "tsconfig",
+              "kind": "method",
+              "optional": false,
+              "signature": "tsconfig(path: str) -> Self",
+              "doc": "Use this `tsconfig.json` (`--tsconfig`)."
+            },
+            {
+              "name": "minimum_failing_severity",
+              "kind": "method",
+              "optional": false,
+              "signature": "minimum_failing_severity(severity: Literal['error', 'warning', 'hint']) -> Self",
+              "doc": "The lowest severity that fails the check (`--minimumFailingSeverity`;\nAstro's default is `error`)."
+            },
+            {
+              "name": "minimum_severity",
+              "kind": "method",
+              "optional": false,
+              "signature": "minimum_severity(severity: Literal['error', 'warning', 'hint']) -> Self",
+              "doc": "The lowest severity reported (`--minimumSeverity`; Astro's default is\n`hint`)."
+            },
+            {
+              "name": "preserve_watch_output",
+              "kind": "method",
+              "optional": false,
+              "signature": "preserve_watch_output() -> Self",
+              "doc": "Do not clear the output between checks in watch mode (`--preserveWatchOutput`)."
+            },
+            {
+              "name": "no_sync",
+              "kind": "method",
+              "optional": false,
+              "signature": "no_sync() -> Self",
+              "doc": "Skip the `astro sync` that runs before the check (`--noSync`)."
+            }
+          ]
+        },
+        {
+          "name": "AstroDevSettings",
+          "kind": "class",
+          "doc": "Settings for `astro dev` (the development server).",
+          "signature": "class AstroDevSettings(AstroServerSettings)",
+          "deprecated": false
+        },
+        {
+          "name": "AstroInfoSettings",
+          "kind": "class",
+          "doc": "Settings for `astro info` (report the project's environment, for bug reports).",
+          "signature": "class AstroInfoSettings(AstroSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "copy",
+              "kind": "method",
+              "optional": false,
+              "signature": "copy() -> Self",
+              "doc": "Copy the report to the clipboard without asking (`--copy`)."
+            }
+          ]
+        },
+        {
+          "name": "AstroLogsSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> logs` (print the background server's output).",
+          "signature": "class AstroLogsSettings(AstroServerControlSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "follow",
+              "kind": "method",
+              "optional": false,
+              "signature": "follow() -> Self",
+              "doc": "Keep streaming new output, like `tail -f` (`--follow`). The task then runs\nuntil the server stops or the process is killed."
+            }
+          ]
+        },
+        {
+          "name": "AstroPreviewSettings",
+          "kind": "class",
+          "doc": "Settings for `astro preview` (serve the built site locally).",
+          "signature": "class AstroPreviewSettings(AstroServerSettings)",
+          "deprecated": false
+        },
+        {
+          "name": "AstroProjectSettings",
+          "kind": "class",
+          "doc": "The common flags of the commands that load and render a project (`dev`,\n`build`, `preview`, `sync`): `--site`, `--base`, `--mode`, `--outDir` and\n`--force`.",
+          "signature": "class AstroProjectSettings(AstroSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "site",
+              "kind": "method",
+              "optional": false,
+              "signature": "site(url: str) -> Self",
+              "doc": "The deployed site's URL, overriding `site` in the config (`--site`)."
+            },
+            {
+              "name": "base",
+              "kind": "method",
+              "optional": false,
+              "signature": "base(pathname: str) -> Self",
+              "doc": "The base path the site is served under (`--base`)."
+            },
+            {
+              "name": "mode",
+              "kind": "method",
+              "optional": false,
+              "signature": "mode(name: str) -> Self",
+              "doc": "The mode, e.g. `production` or `staging` (`--mode`)."
+            },
+            {
+              "name": "out_dir",
+              "kind": "method",
+              "optional": false,
+              "signature": "out_dir(path: str) -> Self",
+              "doc": "The output directory, overriding `outDir` in the config (`--outDir`)."
+            },
+            {
+              "name": "force",
+              "kind": "method",
+              "optional": false,
+              "signature": "force() -> Self",
+              "doc": "Clear the content layer cache first (`--force`)."
+            }
+          ]
+        },
+        {
+          "name": "AstroServerControlSettings",
+          "kind": "class",
+          "doc": "Base for the background-server subcommands: which server they act on, `dev`\nunless `server()` names `preview`.",
+          "signature": "class AstroServerControlSettings(AstroSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "server",
+              "kind": "method",
+              "optional": false,
+              "signature": "server(name: Literal['dev', 'preview']) -> Self",
+              "doc": "Act on this server, `dev` (the default) or `preview` (the first word)."
+            }
+          ]
+        },
+        {
+          "name": "AstroServerSettings",
+          "kind": "class",
+          "doc": "The flags of the two commands that serve a project (`dev` and `preview`):\n`--host`, `--port`, `--open`, `--allowed-hosts`, `--background` and\n`--ignore-lock`.",
+          "signature": "class AstroServerSettings(AstroProjectSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "host",
+              "kind": "method",
+              "optional": false,
+              "signature": "host(address: str | None=None) -> Self",
+              "doc": "Listen beyond localhost (`--host`): on every address when called bare, or\non one `address` (`--host <address>`)."
+            },
+            {
+              "name": "port",
+              "kind": "method",
+              "optional": false,
+              "signature": "port(value: float) -> Self",
+              "doc": "Serve on a specific port (`--port`)."
+            },
+            {
+              "name": "open",
+              "kind": "method",
+              "optional": false,
+              "signature": "open(target: str | None=None) -> Self",
+              "doc": "Open the site in the browser on start (`--open`): its root when called\nbare, or a URL or pathname (`--open /about`)."
+            },
+            {
+              "name": "allowed_hosts",
+              "kind": "method",
+              "optional": false,
+              "signature": "allowed_hosts(host: str, *more: str) -> Self",
+              "doc": "The hostnames the server answers to beyond localhost (`--allowed-hosts`,\ncomma-separated)."
+            },
+            {
+              "name": "allow_any_host",
+              "kind": "method",
+              "optional": false,
+              "signature": "allow_any_host() -> Self",
+              "doc": "Answer to any hostname (`--allowed-hosts true`)."
+            },
+            {
+              "name": "background",
+              "kind": "method",
+              "optional": false,
+              "signature": "background() -> Self",
+              "doc": "Start a detached background server and return once it is up\n(`--background`), which also switches logging to JSON.\n\nWithout it the task runs until the server is stopped, so a target that\nstarts a server for a later step (an e2e run, a health check) needs this.\n`AstroTasks.status`, `logs` and `stop` then manage the running server."
+            },
+            {
+              "name": "ignore_lock",
+              "kind": "method",
+              "optional": false,
+              "signature": "ignore_lock() -> Self",
+              "doc": "Start even when another server of the project is running, neither checking\nnor writing its lock file (`--ignore-lock`). The new server is then not\none `stop`, `status` or `logs` can reach.\n\nAstro refuses it with background or force, which both rely\non the lock file, so the argv is refused here first."
+            }
+          ]
+        },
+        {
+          "name": "AstroSettings",
+          "kind": "class",
+          "doc": "Base for all `astro` subcommand settings: the binary is `astro`, with the\n`--root`, `--config`, `--verbose`, `--silent` and `--json` flags every\nsubcommand takes.",
+          "signature": "class AstroSettings(ToolSettings)",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "root",
+              "kind": "method",
+              "optional": false,
+              "signature": "root(path: str) -> Self",
+              "doc": "The project root, when it is not the working directory (`--root`)."
+            },
+            {
+              "name": "config",
+              "kind": "method",
+              "optional": false,
+              "signature": "config(path: str) -> Self",
+              "doc": "Use an explicit config file instead of `astro.config.*` (`--config`)."
+            },
+            {
+              "name": "verbose",
+              "kind": "method",
+              "optional": false,
+              "signature": "verbose() -> Self",
+              "doc": "Log verbosely, for debugging (`--verbose`)."
+            },
+            {
+              "name": "silent",
+              "kind": "method",
+              "optional": false,
+              "signature": "silent() -> Self",
+              "doc": "Log nothing (`--silent`)."
+            },
+            {
+              "name": "json",
+              "kind": "method",
+              "optional": false,
+              "signature": "json() -> Self",
+              "doc": "Log as JSON, for a machine to read (`--json`)."
+            }
+          ]
+        },
+        {
+          "name": "AstroStatusSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> status` (report whether the project's\nbackground server is running, and where).",
+          "signature": "class AstroStatusSettings(AstroServerControlSettings)",
+          "deprecated": false
+        },
+        {
+          "name": "AstroStopSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> stop` (stop the project's background server).",
+          "signature": "class AstroStopSettings(AstroServerControlSettings)",
+          "deprecated": false
+        },
+        {
+          "name": "AstroSyncSettings",
+          "kind": "class",
+          "doc": "Settings for `astro sync` (generate the TypeScript types for every Astro\nmodule, without building).",
+          "signature": "class AstroSyncSettings(AstroProjectSettings)",
+          "deprecated": false
+        },
+        {
+          "name": "AstroTasks",
+          "kind": "class",
+          "doc": "Typed task functions for the `astro` CLI.",
+          "signature": "class AstroTasks",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "dev",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async dev(ctx: ServiceContext, configure: Callable[[AstroDevSettings], AstroDevSettings] | None=None) -> ExecResult",
+              "doc": "Start the development server: `astro dev`."
+            },
+            {
+              "name": "build",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async build(ctx: ServiceContext, configure: Callable[[AstroBuildSettings], AstroBuildSettings] | None=None) -> ExecResult",
+              "doc": "Build the site for deployment: `astro build`."
+            },
+            {
+              "name": "preview",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async preview(ctx: ServiceContext, configure: Callable[[AstroPreviewSettings], AstroPreviewSettings] | None=None) -> ExecResult",
+              "doc": "Serve the built site locally: `astro preview`."
+            },
+            {
+              "name": "check",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async check(ctx: ServiceContext, configure: Callable[[AstroCheckSettings], AstroCheckSettings] | None=None) -> ExecResult",
+              "doc": "Run diagnostics, type checking included: `astro check`."
+            },
+            {
+              "name": "sync",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async sync(ctx: ServiceContext, configure: Callable[[AstroSyncSettings], AstroSyncSettings] | None=None) -> ExecResult",
+              "doc": "Generate the types for every Astro module: `astro sync`."
+            },
+            {
+              "name": "add",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async add(ctx: ServiceContext, configure: Callable[[AstroAddSettings], AstroAddSettings]) -> ExecResult",
+              "doc": "Install and configure integrations: `astro add <integrations...>`."
+            },
+            {
+              "name": "info",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async info(ctx: ServiceContext, configure: Callable[[AstroInfoSettings], AstroInfoSettings] | None=None) -> ExecResult",
+              "doc": "Report the project's environment: `astro info`."
+            },
+            {
+              "name": "stop",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async stop(ctx: ServiceContext, configure: Callable[[AstroStopSettings], AstroStopSettings] | None=None) -> ExecResult",
+              "doc": "Stop a background server: `astro dev stop` (or `preview stop`)."
+            },
+            {
+              "name": "status",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async status(ctx: ServiceContext, configure: Callable[[AstroStatusSettings], AstroStatusSettings] | None=None) -> ExecResult",
+              "doc": "Report a background server's state: `astro dev status` (or `preview status`)."
+            },
+            {
+              "name": "logs",
+              "kind": "method",
+              "optional": false,
+              "signature": "static async logs(ctx: ServiceContext, configure: Callable[[AstroLogsSettings], AstroLogsSettings] | None=None) -> ExecResult",
+              "doc": "Print a background server's output: `astro dev logs` (or `preview logs`)."
             }
           ]
         }
