@@ -29851,6 +29851,22 @@
           ]
         },
         {
+          "name": "AstroLogsSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> logs` (print the background server's output).",
+          "signature": "class AstroLogsSettings extends AstroServerControlSettings",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "follow",
+              "kind": "method",
+              "optional": false,
+              "signature": "follow(): this",
+              "doc": "Keep streaming new output, like `tail -f` (`--follow`). The task then runs\nuntil the server stops or the process is killed."
+            }
+          ]
+        },
+        {
           "name": "AstroPreviewSettings",
           "kind": "class",
           "doc": "Settings for `astro preview` (serve the built site locally).",
@@ -29903,6 +29919,29 @@
           ]
         },
         {
+          "name": "AstroServer",
+          "kind": "typeAlias",
+          "doc": "The server a background-server subcommand acts on.",
+          "signature": "type AstroServer = dev | preview",
+          "deprecated": false
+        },
+        {
+          "name": "AstroServerControlSettings",
+          "kind": "class",
+          "doc": "Base for the background-server subcommands: which server they act on, `dev`\nunless `server()` names `preview`.",
+          "signature": "class AstroServerControlSettings extends AstroSettings",
+          "deprecated": false,
+          "members": [
+            {
+              "name": "server",
+              "kind": "method",
+              "optional": false,
+              "signature": "server(name: AstroServer): this",
+              "doc": "Act on this server, `dev` (the default) or `preview` (the first word)."
+            }
+          ]
+        },
+        {
           "name": "AstroServerSettings",
           "kind": "class",
           "doc": "The flags of the two commands that serve a project (`dev` and `preview`):\n`--host`, `--port`, `--open`, `--allowed-hosts`, `--background` and\n`--ignore-lock`.",
@@ -29949,7 +29988,7 @@
               "kind": "method",
               "optional": false,
               "signature": "background(): this",
-              "doc": "Start a detached background server and return once it is up\n(`--background`), which also switches logging to JSON.\n\nWithout it the task runs until the server is stopped, so a target that\nstarts a server for a later step (an e2e run, a health check) needs this."
+              "doc": "Start a detached background server and return once it is up\n(`--background`), which also switches logging to JSON.\n\nWithout it the task runs until the server is stopped, so a target that\nstarts a server for a later step (an e2e run, a health check) needs this.\n`AstroTasks.status`, `logs` and `stop` then manage the running server."
             },
             {
               "name": "ignoreLock",
@@ -29959,6 +29998,13 @@
               "doc": "Start even when another server of the project is running, neither checking\nnor writing its lock file (`--ignore-lock`). The new server is then not\none `stop`, `status` or `logs` can reach.\n\nAstro refuses it with {@link background} or {@link force}, which both rely\non the lock file, so the argv is refused here first."
             }
           ]
+        },
+        {
+          "name": "AstroServerVerb",
+          "kind": "typeAlias",
+          "doc": "A background-server subcommand: what is done to the server.",
+          "signature": "type AstroServerVerb = stop | status | logs",
+          "deprecated": false
         },
         {
           "name": "AstroSettings",
@@ -30010,6 +30056,22 @@
           "doc": "A diagnostic severity `astro check` reports or fails on.",
           "signature": "type AstroSeverity = error | warning | hint",
           "deprecated": false
+        },
+        {
+          "name": "AstroStatusSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> status` (report whether the project's\nbackground server is running, and where).",
+          "signature": "class AstroStatusSettings extends AstroServerControlSettings",
+          "deprecated": false,
+          "members": []
+        },
+        {
+          "name": "AstroStopSettings",
+          "kind": "class",
+          "doc": "Settings for `astro <server> stop` (stop the project's background server).",
+          "signature": "class AstroStopSettings extends AstroServerControlSettings",
+          "deprecated": false,
+          "members": []
         },
         {
           "name": "AstroSyncSettings",
@@ -30081,6 +30143,27 @@
               "optional": false,
               "signature": "info(configure?: Configure<AstroInfoSettings>): Promise<CommandOutput>",
               "doc": "Report the project's environment: `astro info`."
+            },
+            {
+              "name": "stop",
+              "kind": "method",
+              "optional": false,
+              "signature": "stop(configure?: Configure<AstroStopSettings>): Promise<CommandOutput>",
+              "doc": "Stop a background server: `astro dev stop` (or `preview stop`)."
+            },
+            {
+              "name": "status",
+              "kind": "method",
+              "optional": false,
+              "signature": "status(configure?: Configure<AstroStatusSettings>): Promise<CommandOutput>",
+              "doc": "Report a background server's state: `astro dev status` (or `preview status`)."
+            },
+            {
+              "name": "logs",
+              "kind": "method",
+              "optional": false,
+              "signature": "logs(configure?: Configure<AstroLogsSettings>): Promise<CommandOutput>",
+              "doc": "Print a background server's output: `astro dev logs` (or `preview logs`)."
             }
           ]
         }
