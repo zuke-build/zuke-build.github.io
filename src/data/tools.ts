@@ -53,6 +53,7 @@ export const toolGroups: ToolGroup[] = [
     blurb: "Scaffold app frameworks and generate typed clients from a schema.",
     tools: [
       { name: "Flutter", pkg: "@zuke/flutter", desc: "analyze, test, build apps, pub" },
+      { name: "Astro", pkg: "@zuke/astro", desc: "dev, build, preview, check, add" },
       { name: "Nest", pkg: "@zuke/nest", desc: "NestJS: build, start, generate" },
       { name: "openapi-ts", pkg: "@zuke/openapi-ts", desc: "OpenAPI → typed TS client" },
       { name: "Orval", pkg: "@zuke/orval", desc: "generate API clients & mocks" },
